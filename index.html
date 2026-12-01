@@ -1874,8 +1874,8 @@
         }
 
         const barisDiskon = diskon > 0 ? `DISKON  : -Rp${diskon.toLocaleString('id-ID')}\n` : '';
-        const garisTebal = '===================================';
-        const garisTipis = '-----------------------------------';
+        const garisTebal = '==============================';
+        const garisTipis = '------------------------------';
 
         const htmlStruk = `
             <div class="struk-center" style="font-size: 11px;">${namaToko}</div>
@@ -1894,7 +1894,7 @@ ${barisDiskon}TOTAL   : Rp${total.toLocaleString('id-ID')}
 BAYAR   : Rp${bayar.toLocaleString('id-ID')}
 KEMBALI : Rp${kembali.toLocaleString('id-ID')}</pre>
             <div class="struk-center">${garisTebal}</div>
-            <div class="struk-center">* Hatur Nuhun Tos Balanja _/\\_ *</div>
+            <div class="struk-center">* Hatur Nuhun Tos Balanja *</div>
             <div class="struk-center">${garisTebal}</div>
         `;
 
