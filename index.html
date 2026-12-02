@@ -273,8 +273,8 @@
 
                         <div id="panelCustomPaket" class="d-none align-items-center gap-1 small">
                             <span class="text-muted">Isi/Potong:</span>
-                            <input type="text" inputmode="decimal" id="txtCustomPengali" class="form-control form-control-sm text-center" style="width:72px;" value="5" onchange="refreshHargaTingkat(true)">
-                            <input type="text" id="txtCustomSatuan" class="form-control form-control-sm" style="width:78px;" placeholder="PAK/RCG" onchange="refreshHargaTingkat(true)">
+                            <input type="text" inputmode="decimal" id="txtCustomPengali" class="form-control form-control-sm text-center" style="width:72px;" value="" placeholder="Sheet" oninput="refreshHargaTingkat(true)">
+                            <input type="text" id="txtCustomSatuan" class="form-control form-control-sm" style="width:78px;" value="" placeholder="Sheet" oninput="refreshHargaTingkat(true)">
                         </div>
                     </div>
 
@@ -535,8 +535,8 @@
 
                 <div id="panelCustomPaketHp" class="d-none align-items-center gap-1 small bg-light p-2 rounded border mb-2">
                     <span class="text-muted fw-bold">Isi/Potong:</span>
-                    <input type="text" inputmode="decimal" id="txtCustomPengaliHp" class="form-control form-control-sm text-center" style="width:76px;" value="5" oninput="jadwalCustomPaketHp()">
-                    <input type="text" id="txtCustomSatuanHp" class="form-control form-control-sm" placeholder="PAK/RCG" oninput="jadwalCustomPaketHp()">
+                    <input type="text" inputmode="decimal" id="txtCustomPengaliHp" class="form-control form-control-sm text-center" style="width:76px;" value="" placeholder="Sheet" oninput="jadwalCustomPaketHp()">
+                    <input type="text" id="txtCustomSatuanHp" class="form-control form-control-sm" value="" placeholder="Sheet" oninput="jadwalCustomPaketHp()">
                 </div>
 
                 <div class="input-group input-group-sm mb-2">
@@ -929,6 +929,7 @@
             return Math.round(val * 10000) / 10000;
         }
         const bersih = String(val ?? '').trim().replace(/\s+/g, '').replace(',', '.');
+        if (!bersih) return fallback;
         const num = parseFloat(bersih);
         if (isNaN(num) || !isFinite(num) || num < minVal) return fallback;
         return Math.round(num * 10000) / 10000;
@@ -1860,7 +1861,6 @@
     }
 
     document.addEventListener('keydown', function(e) {
-        // Shortcut simpan & cetak nota (berlaku juga saat fokus di input)
         if (e.key === 'F9' || e.key === 'F8' || (e.altKey && (e.key || '').toLowerCase() === 's')) {
             if (!document.querySelector('.modal.show')) {
                 e.preventDefault();
@@ -1963,6 +1963,31 @@
         }
     });
 
+    function sinkronkanInputPaketDenganBarangAktif() {
+        const pEl = document.getElementById('txtCustomPengali');
+        const sEl = document.getElementById('txtCustomSatuan');
+        const pHp = document.getElementById('txtCustomPengaliHp');
+        const sHp = document.getElementById('txtCustomSatuanHp');
+        if (!pEl || !sEl) return;
+
+        const brgAktif = katalogTampil[idxKatalogAktif] || katalogTampil[0] || null;
+        if (!brgAktif) {
+            if (document.activeElement !== pEl && document.activeElement !== pHp) pEl.value = '';
+            if (document.activeElement !== sEl && document.activeElement !== sHp) sEl.value = '';
+            return;
+        }
+
+        const isiSheet = parseAngkaDesimal(brgAktif.isi_paket, 1, 0.001);
+        const satSheet = String(brgAktif.satuan_paket || '').trim();
+
+        if (document.activeElement !== pEl && document.activeElement !== pHp) {
+            pEl.value = isiSheet > 1 ? String(isiSheet).replace('.', ',') : '';
+        }
+        if (document.activeElement !== sEl && document.activeElement !== sHp) {
+            sEl.value = satSheet;
+        }
+    }
+
     function sorotBarisKatalog() {
         const container = document.getElementById('wrapCatalogScroll');
         const rows = document.querySelectorAll('#tbodyKatalog tr.item-row');
@@ -1982,6 +2007,9 @@
                 }
             }
         });
+        if (tingkatHarga === 'Paket') {
+            sinkronkanInputPaketDenganBarangAktif();
+        }
     }
 
     function buatNoFaktur() {
@@ -2029,6 +2057,7 @@
             if (tingkat === 'Paket') {
                 panelCustom.classList.remove('d-none');
                 panelCustom.classList.add('d-flex');
+                sinkronkanInputPaketDenganBarangAktif();
             } else {
                 panelCustom.classList.add('d-none');
                 panelCustom.classList.remove('d-flex');
@@ -2039,6 +2068,7 @@
         refreshHargaTingkat(pertahankanPosisi);
     }
 
+    // Mengambil harga, pengali stok, dan label satuan berdasarkan data Sheet (dengan opsional override manual saat mode Paketan)
     function ambilInfoHargaDanPotong(brg, mode = modeJual, tingkat = tingkatHarga) {
         const eceran1 = Number(brg.harga_eceran) || 0;
         const grosir1 = Number(brg.harga_grosir) || eceran1;
@@ -2049,7 +2079,8 @@
         const grosir2 = Number(brg.harga_grosir_2) || (grosir1 * isiDus);
         const cabang2 = Number(brg.harga_cabang_2) || (cabang1 * isiDus);
 
-        const isiPaketBawaan = parseAngkaDesimal(brg.isi_paket || 1, 1, 0.001);
+        const isiPaketSheet = parseAngkaDesimal(brg.isi_paket || 1, 1, 0.001);
+        const satPaketSheet = String(brg.satuan_paket || '').trim();
         const eceran3 = Number(brg.harga_eceran_3) || 0;
         const grosir3 = Number(brg.harga_grosir_3) || eceran3;
         const cabang3 = Number(brg.harga_cabang_3) || grosir3;
@@ -2070,14 +2101,16 @@
             if (mode === 'Grosiran') hargaPaket = grosir3;
             if (mode === 'Cabang') hargaPaket = cabang3;
 
-            const customPengaliInput = parseAngkaDesimal(document.getElementById('txtCustomPengali').value, NaN, 0.001);
-            const customSatInput = (document.getElementById('txtCustomSatuan').value || '').trim();
+            const rawPengaliInput = String(document.getElementById('txtCustomPengali')?.value ?? '').trim();
+            const rawSatInput = String(document.getElementById('txtCustomSatuan')?.value ?? '').trim();
 
-            const pengali = (!isNaN(customPengaliInput) && customPengaliInput > 0) ? customPengaliInput : isiPaketBawaan;
+            const pengaliInput = rawPengaliInput ? parseAngkaDesimal(rawPengaliInput, NaN, 0.001) : NaN;
+            const pengali = (!isNaN(pengaliInput) && pengaliInput > 0) ? pengaliInput : isiPaketSheet;
+
             const hargaFinal = hargaPaket > 0 ? hargaPaket : Math.round(
                 (mode === 'Grosiran' ? grosir1 : (mode === 'Cabang' ? cabang1 : eceran1)) * pengali
             );
-            const satuanLabel = customSatInput || brg.satuan_paket || ('PAKET ' + formatQtyTampil(pengali));
+            const satuanLabel = rawSatInput || satPaketSheet || ('PAKET ' + formatQtyTampil(pengali));
 
             return {
                 harga: hargaFinal,
@@ -2192,6 +2225,9 @@
 
         if (!skipRenderPc && window.innerWidth >= 992) {
             renderKatalog(hasil);
+            if (tingkatHarga === 'Paket') {
+                sinkronkanInputPaketDenganBarangAktif();
+            }
         }
         if (isPopupHpTerbuka()) {
             sinkronPopupHp(true);
@@ -2379,7 +2415,7 @@
             }
             const labelKet = item.is_custom
                 ? `${item.id_barang} • Item Dadakan`
-                : `${item.id_barang} • x${formatQtyTampil(pengaliVal)}${qtyVal % 1 !== 0 ? ' (potong ' + formatQtyTampil(potongStok) + ')' : ''}`;
+                : `${item.id_barang} • x${formatQtyTampil(pengaliVal)}${(qtyVal % 1 !== 0 || pengaliVal > 1) ? ' (potong ' + formatQtyTampil(potongStok) + ')' : ''}`;
             const qtyInputTampil = String(qtyVal).replace('.', ',');
             return `
                 <tr>
