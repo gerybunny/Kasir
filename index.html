@@ -19,6 +19,26 @@
             color: #fff;
             padding: 8px 16px;
         }
+        .brand-wrap {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+        .brand-text {
+            min-width: 0;
+        }
+        .brand-title {
+            font-weight: 700;
+            line-height: 1.15;
+            white-space: nowrap;
+        }
+        .brand-sub {
+            display: block;
+            font-size: 0.75rem;
+            line-height: 1.2;
+            white-space: nowrap;
+        }
         .brand-badge {
             width: 50px;
             height: 50px;
@@ -41,8 +61,17 @@
 
         @media (max-width: 767.98px) {
             .brand-badge {
-                width: 34px;
-                height: 34px;
+                width: 38px;
+                height: 38px;
+            }
+            .brand-wrap {
+                gap: 8px;
+            }
+            .brand-title {
+                font-size: 0.92rem;
+            }
+            .brand-sub {
+                font-size: 0.68rem;
             }
         }
         .mode-btn.active {
@@ -195,17 +224,17 @@
 <div id="mainAppWrapper">
     <!-- TOPBAR -->
     <div class="topbar d-flex justify-content-between align-items-center shadow-sm">
-        <div class="d-flex align-items-center justify-content-between gap-2">
-            <div class="d-flex align-items-center gap-2">
+        <div class="d-flex justify-content-between align-items-center gap-2">
+            <div class="brand-wrap">
                 <div class="brand-badge">
                     <img src="https://raw.githubusercontent.com/gerybunny/kasir/5e27be0ac582761d9a29857631c1f4caa55a26a6/ic_launcher-playstore.png" alt="Logo Toko Bp. Aman" onerror="this.style.display='none'; this.parentElement.innerHTML='<span style=&quot;font-weight:800;color:#0f172a;&quot;>TBA</span>';">
                 </div>
-                <div>
-                    <div class="fw-bold lh-1">TOKO BP. AMAN</div>
-                    <small class="text-light opacity-75">sembako - pulsa - PPOB</small>
+                <div class="brand-text">
+                    <div class="brand-title">TOKO BP. AMAN</div>
+                    <small class="brand-sub text-light opacity-75">sembako - pulsa - PPOB</small>
                 </div>
             </div>
-            <span id="statusSync" class="badge bg-success"><i class="fa-solid fa-circle-check me-1"></i> Siap</span>
+            <span id="statusSync" class="badge bg-success flex-shrink-0"><i class="fa-solid fa-circle-check me-1"></i> Siap</span>
         </div>
         <div class="d-flex gap-2">
             <button class="btn btn-light btn-sm fw-bold text-dark" data-bs-toggle="modal" data-bs-target="#modalLaporan" onclick="bukaLaporanPenjualan()"><i class="fa-solid fa-clock-rotate-left me-1"></i> Riwayat & Laba</button>
@@ -231,7 +260,7 @@
                         <span class="badge bg-dark">Aktif: <span id="lblModeAktif">Eceran</span> | <span id="lblTingkatAktif">Satuan</span></span>
                     </div>
 
-                    <!-- BARIS TINGKAT HARGA (1: SATUAN, 2: DUS-AN, 3: PAKET/CUSTOM) -->
+                    <!-- BARIS TINGKAT HARGA (1: SATUAN, 2: TERBANYAK, 3: PAKETAN) -->
                     <div class="bg-light px-2 py-1 border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2">
                         <div class="d-flex align-items-center gap-2 flex-wrap">
                             <span class="small fw-bold text-secondary">Tingkat Harga [←/→]:</span>
@@ -244,7 +273,7 @@
 
                         <div id="panelCustomPaket" class="d-none align-items-center gap-1 small">
                             <span class="text-muted">Isi/Potong:</span>
-                            <input type="number" step="0.5" min="0.1" id="txtCustomPengali" class="form-control form-control-sm text-center" style="width:72px;" value="5" onchange="refreshHargaTingkat(true)">
+                            <input type="text" inputmode="decimal" id="txtCustomPengali" class="form-control form-control-sm text-center" style="width:72px;" value="5" onchange="refreshHargaTingkat(true)">
                             <input type="text" id="txtCustomSatuan" class="form-control form-control-sm" style="width:78px;" placeholder="PAK/RCG" onchange="refreshHargaTingkat(true)">
                         </div>
                     </div>
@@ -343,7 +372,7 @@
                                     <input type="text" id="txtDadakanNama" class="form-control form-control-sm" placeholder="Nama item..." onkeydown="if(event.key==='ArrowRight'){event.preventDefault();fokusKeInput('txtDadakanQty',true);}">
                                 </div>
                                 <div class="col-2">
-                                    <input type="number" min="1" id="txtDadakanQty" class="form-control form-control-sm text-center px-1" value="1" placeholder="Qty" onkeydown="if(event.key==='ArrowLeft'){event.preventDefault();fokusKeInput('txtDadakanNama',true);}else if(event.key==='ArrowRight'){event.preventDefault();fokusKeInput('txtDadakanHarga',true);}">
+                                    <input type="text" inputmode="decimal" id="txtDadakanQty" class="form-control form-control-sm text-center px-1" value="1" placeholder="Qty" onkeydown="if(event.key==='ArrowLeft'){event.preventDefault();fokusKeInput('txtDadakanNama',true);}else if(event.key==='ArrowRight'){event.preventDefault();fokusKeInput('txtDadakanHarga',true);}">
                                 </div>
                                 <div class="col-3">
                                     <input type="number" min="0" id="txtDadakanHarga" class="form-control form-control-sm px-1" placeholder="Harga Rp" onkeydown="if(event.key==='ArrowLeft'){event.preventDefault();fokusKeInput('txtDadakanQty',true);}else if(event.key==='Enter'){event.preventDefault();tambahItemDadakan();}">
@@ -506,7 +535,7 @@
 
                 <div id="panelCustomPaketHp" class="d-none align-items-center gap-1 small bg-light p-2 rounded border mb-2">
                     <span class="text-muted fw-bold">Isi/Potong:</span>
-                    <input type="number" step="0.5" min="0.1" id="txtCustomPengaliHp" class="form-control form-control-sm text-center" style="width:76px;" value="5" oninput="jadwalCustomPaketHp()">
+                    <input type="text" inputmode="decimal" id="txtCustomPengaliHp" class="form-control form-control-sm text-center" style="width:76px;" value="5" oninput="jadwalCustomPaketHp()">
                     <input type="text" id="txtCustomSatuanHp" class="form-control form-control-sm" placeholder="PAK/RCG" oninput="jadwalCustomPaketHp()">
                 </div>
 
@@ -609,8 +638,8 @@
                                 <div class="col-md-2"><input type="text" id="fKategori" class="form-control form-control-sm" placeholder="Kategori"></div>
                                 <div class="col-md-1"><input type="text" id="fSatBeli" class="form-control form-control-sm" placeholder="Sat Beli" value="DUS"></div>
                                 <div class="col-md-1"><input type="text" id="fSatJual" class="form-control form-control-sm" placeholder="Sat Jual" value="PCS"></div>
-                                <div class="col-md-1"><input type="number" id="fIsi" class="form-control form-control-sm" placeholder="Isi" value="1"></div>
-                                <div class="col-md-2"><input type="number" id="fStok" class="form-control form-control-sm" placeholder="Stok" value="0"></div>
+                                <div class="col-md-1"><input type="number" step="any" id="fIsi" class="form-control form-control-sm" placeholder="Isi" value="1"></div>
+                                <div class="col-md-2"><input type="number" step="any" id="fStok" class="form-control form-control-sm" placeholder="Stok" value="0"></div>
 
                                 <div class="col-md-2"><label class="form-label mb-0" style="font-size:11px;">Harga Beli (HPP)</label><input type="number" id="fHBeli" class="form-control form-control-sm" placeholder="HPP"></div>
                                 <div class="col-md-2"><label class="form-label mb-0" style="font-size:11px;">1. Eceran Satuan</label><input type="number" id="fHEceran" class="form-control form-control-sm" placeholder="Eceran Sat"></div>
@@ -620,10 +649,10 @@
                                     <label class="form-label mb-0" style="font-size:11px;">Satuan & Isi Dus (T2)</label>
                                     <div class="input-group input-group-sm">
                                         <input type="text" id="fSatDus" class="form-control" placeholder="DUS" value="DUS">
-                                        <input type="number" id="fIsiDus" class="form-control" placeholder="Isi" value="12">
+                                        <input type="number" step="any" id="fIsiDus" class="form-control" placeholder="Isi" value="12">
                                     </div>
                                 </div>
-                                <div class="col-md-2"><label class="form-label mb-0" style="font-size:11px;">Stok Min</label><input type="number" id="fStokMin" class="form-control form-control-sm" placeholder="Min" value="5"></div>
+                                <div class="col-md-2"><label class="form-label mb-0" style="font-size:11px;">Stok Min</label><input type="number" step="any" id="fStokMin" class="form-control form-control-sm" placeholder="Min" value="5"></div>
 
                                 <div class="col-md-2"><label class="form-label mb-0" style="font-size:11px;">2. Eceran Dus</label><input type="number" id="fHEceran2" class="form-control form-control-sm" placeholder="Eceran Dus"></div>
                                 <div class="col-md-2"><label class="form-label mb-0" style="font-size:11px;">2. Grosir Dus</label><input type="number" id="fHGrosir2" class="form-control form-control-sm" placeholder="Grosir Dus"></div>
@@ -636,7 +665,7 @@
                                     <label class="form-label mb-0" style="font-size:11px;">Label & Isi Paket Bawaan (T3)</label>
                                     <div class="input-group input-group-sm">
                                         <input type="text" id="fSatPaket" class="form-control" placeholder="Misal: 5RCG / PAK">
-                                        <input type="number" id="fIsiPaket" class="form-control" placeholder="Isi Paket" value="1">
+                                        <input type="number" step="any" id="fIsiPaket" class="form-control" placeholder="Isi Paket" value="1">
                                     </div>
                                 </div>
                                 <div class="col-md-8 d-flex align-items-end gap-1">
@@ -686,7 +715,7 @@
                     <div class="tab-pane fade" id="tabRestoreSql">
                         <div class="alert alert-info py-2 small mb-2">
                             <i class="fa-solid fa-circle-info me-1"></i>
-                            Pilih file backup <b>.SQL</b>. Sistem otomatis memetakan <b>3 tingkat harga</b> (Satuan, Terbanyak, Paketn) ke Google Sheets dan menyediakan file <b>.XLSX</b>.
+                            Pilih file backup <b>.SQL</b>. Sistem otomatis memetakan <b>3 tingkat harga</b> (Satuan, Terbanyak, Paketan) ke Google Sheets dan menyediakan file <b>.XLSX</b>.
                         </div>
 
                         <div class="row g-2 align-items-end mb-2">
@@ -853,6 +882,7 @@
     const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyBYAqnhbKJK6X2qU1DaX7XyLsMkwHqSEuGvJ2vvNC96z9OvrJAcvb70Krpqxag-MT7/exec';
     const STORAGE_TUNDA_KEY = 'kasir_toko_bp_aman_tunda_v1';
     const FORMAT_IDR = new Intl.NumberFormat('id-ID');
+    const FORMAT_QTY = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 4 });
 
     let masterBarang = [];
     let keranjang = [];
@@ -891,6 +921,23 @@
 
     let html5QrCodeScanner = null;
     let sedangScanKamera = false;
+
+    // Helper parsing angka desimal yang mendukung koma (0,5) maupun titik (0.5)
+    function parseAngkaDesimal(val, fallback = 1, minVal = 0.001) {
+        if (typeof val === 'number') {
+            if (!isFinite(val) || val < minVal) return fallback;
+            return Math.round(val * 10000) / 10000;
+        }
+        const bersih = String(val ?? '').trim().replace(/\s+/g, '').replace(',', '.');
+        const num = parseFloat(bersih);
+        if (isNaN(num) || !isFinite(num) || num < minVal) return fallback;
+        return Math.round(num * 10000) / 10000;
+    }
+
+    function formatQtyTampil(val) {
+        const num = parseAngkaDesimal(val, 0, 0);
+        return FORMAT_QTY.format(num);
+    }
 
     window.onload = function() {
         muatTransaksiTertunda();
@@ -1039,7 +1086,7 @@
                     <td>${b.nama_barang}</td>
                     <td class="font-monospace small">${b.id_barang}</td>
                     <td class="text-center small">${info.satuanLabel}</td>
-                    <td class="text-center"><span class="badge ${stok <= 0 ? 'bg-dark text-warning' : 'bg-secondary'}">${stok}</span></td>
+                    <td class="text-center"><span class="badge ${stok <= 0 ? 'bg-dark text-warning' : 'bg-secondary'}">${formatQtyTampil(stok)}</span></td>
                     <td class="text-end fw-bold text-primary">Rp ${FORMAT_IDR.format(Number(info.harga) || 0)}</td>
                 </tr>
             `;
@@ -1095,11 +1142,13 @@
         if (e.key === 'Enter') {
             e.preventDefault();
             e.stopPropagation();
+            ubahQty(idx, e.target.value);
             const inlineEl = document.getElementById('txtCariInlineBarang');
             if (inlineEl && inlineEl.offsetParent !== null) {
                 fokusKeInput('txtCariInlineBarang', true);
             } else {
-                e.target.blur();
+                const aktifEl = document.getElementById('qtyKeranjang_' + idx);
+                if (aktifEl) aktifEl.blur();
             }
         }
     }
@@ -1108,11 +1157,13 @@
         if (e.key === 'Enter') {
             e.preventDefault();
             e.stopPropagation();
+            ubahHargaItem(idx, e.target.value);
             const inlineEl = document.getElementById('txtCariInlineBarang');
             if (inlineEl && inlineEl.offsetParent !== null) {
                 fokusKeInput('txtCariInlineBarang', true);
             } else {
-                e.target.blur();
+                const aktifEl = document.getElementById('hargaKeranjang_' + idx);
+                if (aktifEl) aktifEl.blur();
             }
         }
     }
@@ -1306,7 +1357,7 @@
             const info = ambilInfoHargaDanPotong(b);
             const stok = Number(b.stok) || 0;
             const badgeStok = stok <= 0 ? 'bg-dark text-warning' : (stok <= (Number(b.stok_min) || 5) ? 'bg-danger' : 'bg-secondary');
-            const labelStok = stok <= 0 ? '0' : stok;
+            const labelStok = stok <= 0 ? '0' : formatQtyTampil(stok);
             rowsHtml[i] =
                 `<tr style="cursor:pointer;" onclick="pilihBarangDariPopupHp('${b.id_barang}')">` +
                     `<td><div class="fw-bold small">${b.nama_barang}</div><div class="text-muted" style="font-size:11px;">${b.id_barang} • ${info.satuanLabel}</div></td>` +
@@ -1946,7 +1997,7 @@
 
     function setStatus(teks, tipe = 'success') {
         const el = document.getElementById('statusSync');
-        el.className = 'badge bg-' + tipe;
+        el.className = 'badge bg-' + tipe + ' flex-shrink-0';
         el.innerHTML = teks;
     }
 
@@ -1993,12 +2044,12 @@
         const grosir1 = Number(brg.harga_grosir) || eceran1;
         const cabang1 = Number(brg.harga_cabang) || grosir1;
 
-        const isiDus = Number(brg.isi_dus || brg.isi || 1) || 1;
+        const isiDus = parseAngkaDesimal(brg.isi_dus || brg.isi || 1, 1, 0.001);
         const eceran2 = Number(brg.harga_eceran_2) || (eceran1 * isiDus);
         const grosir2 = Number(brg.harga_grosir_2) || (grosir1 * isiDus);
         const cabang2 = Number(brg.harga_cabang_2) || (cabang1 * isiDus);
 
-        const isiPaketBawaan = Number(brg.isi_paket || 1) || 1;
+        const isiPaketBawaan = parseAngkaDesimal(brg.isi_paket || 1, 1, 0.001);
         const eceran3 = Number(brg.harga_eceran_3) || 0;
         const grosir3 = Number(brg.harga_grosir_3) || eceran3;
         const cabang3 = Number(brg.harga_cabang_3) || grosir3;
@@ -2010,7 +2061,7 @@
             return {
                 harga: harga,
                 pengali: isiDus,
-                satuanLabel: (brg.satuan_dus || brg.satuan_beli || 'DUS') + ' (' + isiDus + ')'
+                satuanLabel: (brg.satuan_dus || brg.satuan_beli || 'DUS') + ' (' + formatQtyTampil(isiDus) + ')'
             };
         }
 
@@ -2019,14 +2070,14 @@
             if (mode === 'Grosiran') hargaPaket = grosir3;
             if (mode === 'Cabang') hargaPaket = cabang3;
 
-            const customPengaliInput = parseFloat(document.getElementById('txtCustomPengali').value);
+            const customPengaliInput = parseAngkaDesimal(document.getElementById('txtCustomPengali').value, NaN, 0.001);
             const customSatInput = (document.getElementById('txtCustomSatuan').value || '').trim();
 
             const pengali = (!isNaN(customPengaliInput) && customPengaliInput > 0) ? customPengaliInput : isiPaketBawaan;
             const hargaFinal = hargaPaket > 0 ? hargaPaket : Math.round(
                 (mode === 'Grosiran' ? grosir1 : (mode === 'Cabang' ? cabang1 : eceran1)) * pengali
             );
-            const satuanLabel = customSatInput || brg.satuan_paket || ('PAKET ' + pengali);
+            const satuanLabel = customSatInput || brg.satuan_paket || ('PAKET ' + formatQtyTampil(pengali));
 
             return {
                 harga: hargaFinal,
@@ -2162,7 +2213,7 @@
             const info = ambilInfoHargaDanPotong(b);
             const stok = Number(b.stok) || 0;
             const badgeStok = stok <= 0 ? 'bg-dark text-warning' : (stok <= (Number(b.stok_min) || 5) ? 'bg-danger' : 'bg-secondary');
-            const labelStok = stok <= 0 ? '0 (Kosong)' : stok;
+            const labelStok = stok <= 0 ? '0 (Kosong)' : formatQtyTampil(stok);
             const aktifCls = (i === idxKatalogAktif) ? ' active-row' : '';
             rowsHtml[i] =
                 `<tr class="item-row${aktifCls}" onclick="idxKatalogAktif=${i}; sorotBarisKatalog(); fokusKeQtyKeranjang(tambahKeKeranjang('${b.id_barang}'), 30)">` +
@@ -2183,7 +2234,7 @@
     }
 
     function hitungSubtotalItem(item) {
-        const qty = Number(item.jumlah) || 0;
+        const qty = parseAngkaDesimal(item.jumlah, 0, 0);
         const harga = Number(item.harga_satuan) || 0;
         const kotor = qty * harga;
         const dscRp = Math.max(0, Number(item.dsc_rp) || 0);
@@ -2209,7 +2260,7 @@
         let idxTarget = idxAda;
         if (idxAda !== -1) {
             const ada = keranjang[idxAda];
-            qtyBaru = ada.jumlah + 1;
+            qtyBaru = Math.round((parseAngkaDesimal(ada.jumlah, 0, 0) + 1) * 10000) / 10000;
             ada.jumlah = qtyBaru;
             ada.harga_satuan = info.harga;
             ada.pengali_stok = info.pengali;
@@ -2233,11 +2284,11 @@
             idxTarget = keranjang.length - 1;
         }
 
-        const totalButuh = qtyBaru * (Number(info.pengali) || 1);
+        const totalButuh = Math.round(qtyBaru * (Number(info.pengali) || 1) * 10000) / 10000;
         if (stokTersedia <= 0) {
             setStatus('<i class="fa-solid fa-circle-exclamation me-1"></i> Stok 0 (Tetap Diproses)', 'warning');
         } else if (totalButuh > stokTersedia) {
-            setStatus('<i class="fa-solid fa-circle-exclamation me-1"></i> Stok Kurang (Sisa ' + stokTersedia + ')', 'warning');
+            setStatus('<i class="fa-solid fa-circle-exclamation me-1"></i> Stok Kurang (Sisa ' + formatQtyTampil(stokTersedia) + ')', 'warning');
         } else {
             setStatus('<i class="fa-solid fa-circle-check me-1"></i> Terhubung', 'success');
         }
@@ -2252,7 +2303,7 @@
         const hargaEl = document.getElementById('txtDadakanHarga');
 
         const nama = namaEl.value.trim();
-        const qty = Math.max(1, parseInt(qtyEl.value) || 1);
+        const qty = parseAngkaDesimal(qtyEl.value, 1, 0.001);
         const harga = Math.max(0, Number(hargaEl.value) || 0);
 
         if (!nama) {
@@ -2274,7 +2325,7 @@
             harga_satuan: harga,
             dsc_rp: 0,
             diskon_rp: 0,
-            subtotal: qty * harga,
+            subtotal: Math.round(qty * harga),
             pengali_stok: 0,
             satuan_label: 'CUSTOM',
             is_custom: true
@@ -2313,19 +2364,23 @@
 
         tbody.innerHTML = keranjang.map((item, idx) => {
             let stokInfoHtml = '';
+            const qtyVal = parseAngkaDesimal(item.jumlah, 1, 0.001);
+            const pengaliVal = parseAngkaDesimal(item.pengali_stok, 1, 0);
+            const potongStok = Math.round(qtyVal * pengaliVal * 10000) / 10000;
+
             if (!item.is_custom) {
                 const brg = masterBarang.find(b => String(b.id_barang) === String(item.id_barang));
                 const stokMaster = brg ? (Number(brg.stok) || 0) : 0;
-                const butuh = (Number(item.jumlah) || 1) * (Number(item.pengali_stok) || 1);
                 if (stokMaster <= 0) {
                     stokInfoHtml = ' <span class="badge bg-warning text-dark" style="font-size:10px;">Stok 0</span>';
-                } else if (butuh > stokMaster) {
-                    stokInfoHtml = ` <span class="badge bg-warning text-dark" style="font-size:10px;">Stok ${stokMaster}</span>`;
+                } else if (potongStok > stokMaster) {
+                    stokInfoHtml = ` <span class="badge bg-warning text-dark" style="font-size:10px;">Stok ${formatQtyTampil(stokMaster)}</span>`;
                 }
             }
             const labelKet = item.is_custom
                 ? `${item.id_barang} • Item Dadakan`
-                : `${item.id_barang} • x${item.pengali_stok || 1}`;
+                : `${item.id_barang} • x${formatQtyTampil(pengaliVal)}${qtyVal % 1 !== 0 ? ' (potong ' + formatQtyTampil(potongStok) + ')' : ''}`;
+            const qtyInputTampil = String(qtyVal).replace('.', ',');
             return `
                 <tr>
                     <td>
@@ -2336,7 +2391,7 @@
                         <input type="text" class="form-control form-control-sm text-center p-1" value="${item.satuan_label || 'PCS'}" onchange="ubahSatuanItem(${idx}, this.value)">
                     </td>
                     <td>
-                        <input type="number" min="1" id="qtyKeranjang_${idx}" class="form-control form-control-sm text-center p-1" value="${item.jumlah}" onchange="ubahQty(${idx}, this.value)" onkeydown="handleKeyQtyKeranjang(event, ${idx})">
+                        <input type="text" inputmode="decimal" id="qtyKeranjang_${idx}" class="form-control form-control-sm text-center p-1 fw-bold" value="${qtyInputTampil}" onchange="ubahQty(${idx}, this.value)" onkeydown="handleKeyQtyKeranjang(event, ${idx})">
                     </td>
                     <td>
                         <input type="number" min="0" id="hargaKeranjang_${idx}" class="form-control form-control-sm text-end p-1" value="${item.harga_satuan}" onchange="ubahHargaItem(${idx}, this.value)" onkeydown="handleKeyHargaKeranjang(event, ${idx})">
@@ -2362,8 +2417,9 @@
     }
 
     function ubahQty(idx, val) {
-        const qty = Math.max(1, parseInt(val) || 1);
         const item = keranjang[idx];
+        if (!item) return;
+        const qty = parseAngkaDesimal(val, 1, 0.001);
         item.jumlah = qty;
         item.subtotal = hitungSubtotalItem(item);
         renderKeranjang();
@@ -2382,9 +2438,9 @@
         const item = keranjang[idx];
         if (!item) return;
         item.dsc_rp = Math.max(0, Number(rpVal) || 0);
-        const kotor = (Number(item.jumlah) || 0) * (Number(item.harga_satuan) || 0);
+        const kotor = parseAngkaDesimal(item.jumlah, 0, 0) * (Number(item.harga_satuan) || 0);
         item.subtotal = hitungSubtotalItem(item);
-        item.diskon_rp = Math.max(0, kotor - item.subtotal);
+        item.diskon_rp = Math.max(0, Math.round(kotor - item.subtotal));
         renderKeranjang();
     }
 
@@ -2504,10 +2560,10 @@
         if (Array.isArray(data.items) && data.items.length > 0) {
             data.items.forEach(i => {
                 const namaBrg = i.nama_barang || i.nama || '-';
-                const jml = Number(i.jumlah) || 0;
+                const jml = parseAngkaDesimal(i.jumlah, 0, 0);
                 const hrg = Number(i.harga_satuan || i.harga || 0);
-                const sub = Number(i.subtotal) || (jml * hrg);
-                rincianBarang += `${namaBrg}\n ${jml}x${FORMAT_IDR.format(hrg)} = Rp${FORMAT_IDR.format(sub)}\n`;
+                const sub = Number(i.subtotal) || Math.round(jml * hrg);
+                rincianBarang += `${namaBrg}\n ${formatQtyTampil(jml)}x${FORMAT_IDR.format(hrg)} = Rp${FORMAT_IDR.format(sub)}\n`;
             });
         } else {
             rincianBarang = "(Rincian item kosong)\n";
@@ -2585,10 +2641,10 @@ KEMBALI : Rp${FORMAT_IDR.format(kembali)}</pre>
                 <td class="font-monospace small">${b.id_barang}</td>
                 <td class="fw-bold">${b.nama_barang}</td>
                 <td>${b.kategori || '-'}</td>
-                <td class="small">${b.satuan_jual || 'PCS'} / ${b.satuan_dus || 'DUS'} (${b.isi_dus || b.isi || 1})</td>
+                <td class="small">${b.satuan_jual || 'PCS'} / ${b.satuan_dus || 'DUS'} (${formatQtyTampil(b.isi_dus || b.isi || 1)})</td>
                 <td class="text-end small">${FORMAT_IDR.format(Number(b.harga_eceran || 0))} / ${FORMAT_IDR.format(Number(b.harga_grosir || 0))} / ${FORMAT_IDR.format(Number(b.harga_cabang || 0))}</td>
                 <td class="text-end small">${FORMAT_IDR.format(Number(b.harga_eceran_2 || 0))} / ${FORMAT_IDR.format(Number(b.harga_grosir_2 || 0))} / ${FORMAT_IDR.format(Number(b.harga_cabang_2 || 0))}</td>
-                <td class="text-center fw-bold">${b.stok || 0}</td>
+                <td class="text-center fw-bold">${formatQtyTampil(b.stok || 0)}</td>
                 <td class="text-center">
                     <button class="btn btn-warning btn-sm py-0 px-1" onclick="editMasterBarang('${b.id_barang}')"><i class="fa-solid fa-pen"></i></button>
                     <button class="btn btn-danger btn-sm py-0 px-1" onclick="hapusMasterBarang('${b.id_barang}')"><i class="fa-solid fa-trash"></i></button>
@@ -2608,20 +2664,20 @@ KEMBALI : Rp${FORMAT_IDR.format(kembali)}</pre>
             kategori: document.getElementById('fKategori').value.trim() || 'LAINNYA',
             satuan_beli: document.getElementById('fSatBeli').value.trim() || 'DUS',
             satuan_jual: document.getElementById('fSatJual').value.trim() || 'PCS',
-            isi: Number(document.getElementById('fIsi').value) || 1,
+            isi: parseAngkaDesimal(document.getElementById('fIsi').value, 1, 0.001),
             harga_beli: Number(document.getElementById('fHBeli').value) || 0,
             harga_eceran: Number(document.getElementById('fHEceran').value) || 0,
             harga_grosir: Number(document.getElementById('fHGrosir').value) || 0,
             harga_cabang: Number(document.getElementById('fHCabang').value) || 0,
-            stok: Number(document.getElementById('fStok').value) || 0,
-            stok_min: Number(document.getElementById('fStokMin').value) || 5,
+            stok: parseAngkaDesimal(document.getElementById('fStok').value, 0, -999999),
+            stok_min: parseAngkaDesimal(document.getElementById('fStokMin').value, 5, 0),
             satuan_dus: document.getElementById('fSatDus').value.trim() || 'DUS',
-            isi_dus: Number(document.getElementById('fIsiDus').value) || 1,
+            isi_dus: parseAngkaDesimal(document.getElementById('fIsiDus').value, 1, 0.001),
             harga_eceran_2: Number(document.getElementById('fHEceran2').value) || 0,
             harga_grosir_2: Number(document.getElementById('fHGrosir2').value) || 0,
             harga_cabang_2: Number(document.getElementById('fHCabang2').value) || 0,
             satuan_paket: document.getElementById('fSatPaket').value.trim() || '',
-            isi_paket: Number(document.getElementById('fIsiPaket').value) || 1,
+            isi_paket: parseAngkaDesimal(document.getElementById('fIsiPaket').value, 1, 0.001),
             harga_eceran_3: Number(document.getElementById('fHEceran3').value) || 0,
             harga_grosir_3: Number(document.getElementById('fHGrosir3').value) || 0,
             harga_cabang_3: Number(document.getElementById('fHCabang3').value) || 0
@@ -2867,7 +2923,7 @@ KEMBALI : Rp${FORMAT_IDR.format(kembali)}</pre>
         elLaba.className = 'fs-5 fw-bold ' + (totalLaba >= 0 ? 'text-success' : 'text-danger');
         elLaba.innerText = 'Rp ' + FORMAT_IDR.format(totalLaba);
         document.getElementById('lapJumlahTrx').innerText = laporanFilteredRows.length + ' Nota';
-        document.getElementById('lapTotalItem').innerText = totalItem + ' Item';
+        document.getElementById('lapTotalItem').innerText = formatQtyTampil(totalItem) + ' Item';
 
         if (!laporanFilteredRows.length) {
             tbody.innerHTML = '<tr><td colspan="10" class="text-center text-muted py-3">Tidak ada transaksi pada filter ini</td></tr>';
@@ -2915,7 +2971,7 @@ KEMBALI : Rp${FORMAT_IDR.format(kembali)}</pre>
                 <tr>
                     <td class="font-monospace small">${i.id_barang}</td>
                     <td>${i.nama_barang}</td>
-                    <td class="text-center">${i.jumlah}</td>
+                    <td class="text-center">${formatQtyTampil(i.jumlah)}</td>
                     <td class="text-end">Rp ${FORMAT_IDR.format(Number(i.harga_satuan || 0))}</td>
                     <td class="text-end fw-bold">Rp ${FORMAT_IDR.format(Number(i.subtotal || 0))}</td>
                     <td class="text-end fw-bold ${Number(i.laba || 0) >= 0 ? 'text-success' : 'text-danger'}">Rp ${FORMAT_IDR.format(Number(i.laba || 0))}</td>
