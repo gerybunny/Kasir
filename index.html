@@ -1078,7 +1078,8 @@
         if (e.key === 'Enter') {
             e.preventDefault();
             e.stopPropagation();
-            if (window.innerWidth >= 992) {
+            const inlineEl = document.getElementById('txtCariInlineBarang');
+            if (inlineEl && inlineEl.offsetParent !== null) {
                 fokusKeInput('txtCariInlineBarang', true);
             } else {
                 e.target.blur();
@@ -1814,12 +1815,19 @@
 
         if (e.ctrlKey || e.altKey || e.metaKey) return;
 
-        if (e.key === 'F2') {
+        if (e.key === 'F2' || e.keyCode === 113) {
             e.preventDefault();
-            if (window.innerWidth < 992) {
-                bukaPopupCariBarangHp();
-            } else {
+            e.stopPropagation();
+
+            const inlineEl = document.getElementById('txtCariInlineBarang');
+            const utamaEl = document.getElementById('txtCari');
+
+            if (inlineEl && inlineEl.offsetParent !== null) {
                 fokusKeInput('txtCariInlineBarang', true);
+            } else if (utamaEl && utamaEl.offsetParent !== null) {
+                fokusKeInput('txtCari', true);
+            } else {
+                bukaPopupCariBarangHp();
             }
             return;
         }
