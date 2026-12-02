@@ -253,7 +253,7 @@
                                     <button type="button" class="btn btn-outline-secondary bg-white" id="btnScanBarcode" onclick="bukaScannerKamera()" title="Scan Barcode Kamera">
                                         <i class="fa-solid fa-barcode"></i>
                                     </button>
-                                    <input type="text" id="txtCari" class="form-control" placeholder="Ketik/scan barang, panah ↑/↓ pilih, Tab keluar cari, ENTER masuk..." oninput="filterKatalog()" onkeydown="handleKeyCari(event)">
+                                    <input type="text" id="txtCari" class="form-control" placeholder="Ketik/scan barang, panah ↑/↓ pilih, Tab keluar cari, ENTER masuk..." oninput="jadwalFilterKatalog()" onkeydown="handleKeyCari(event)">
                                 </div>
                             </div>
                             <div class="col-md-4">
@@ -263,7 +263,7 @@
                             </div>
                         </div>
 
-                        <div class="table-responsive catalog-scroll border rounded" id="wrapCatalogScroll">
+                        <div class="table-responsive catalog-scroll border rounded" id="wrapCatalogScroll" onscroll="cekScrollKatalogPc()">
                             <table class="table table-sm table-hover align-middle mb-0">
                                 <thead class="table-light sticky-top">
                                     <tr>
@@ -441,23 +441,23 @@
             <div class="modal-body p-2">
                 <!-- PILIH MODE HARGA -->
                 <div class="btn-group w-100 mb-2" role="group">
-                    <button type="button" class="btn btn-primary btn-sm" id="hp-mode-Eceran" onclick="setModeJual('Eceran'); sinkronPopupHp();">Eceran</button>
-                    <button type="button" class="btn btn-outline-primary btn-sm" id="hp-mode-Grosiran" onclick="setModeJual('Grosiran'); sinkronPopupHp();">Grosiran</button>
-                    <button type="button" class="btn btn-outline-primary btn-sm" id="hp-mode-Cabang" onclick="setModeJual('Cabang'); sinkronPopupHp();">Cabang</button>
+                    <button type="button" class="btn btn-primary btn-sm" id="hp-mode-Eceran" onclick="pilihModeDariHp('Eceran')">Eceran</button>
+                    <button type="button" class="btn btn-outline-primary btn-sm" id="hp-mode-Grosiran" onclick="pilihModeDariHp('Grosiran')">Grosiran</button>
+                    <button type="button" class="btn btn-outline-primary btn-sm" id="hp-mode-Cabang" onclick="pilihModeDariHp('Cabang')">Cabang</button>
                 </div>
 
                 <!-- PILIH TINGKAT HARGA -->
                 <div class="btn-group w-100 mb-2" role="group">
-                    <button type="button" class="btn btn-dark btn-sm" id="hp-tingkat-Satuan" onclick="setTingkatHarga('Satuan'); sinkronPopupHp();">1. Satuan</button>
-                    <button type="button" class="btn btn-outline-dark btn-sm" id="hp-tingkat-Dus" onclick="setTingkatHarga('Dus'); sinkronPopupHp();">2. Dus-an</button>
-                    <button type="button" class="btn btn-outline-dark btn-sm" id="hp-tingkat-Paket" onclick="setTingkatHarga('Paket'); sinkronPopupHp();">3. Paket / Custom</button>
+                    <button type="button" class="btn btn-dark btn-sm" id="hp-tingkat-Satuan" onclick="pilihTingkatDariHp('Satuan')">1. Satuan</button>
+                    <button type="button" class="btn btn-outline-dark btn-sm" id="hp-tingkat-Dus" onclick="pilihTingkatDariHp('Dus')">2. Dus-an</button>
+                    <button type="button" class="btn btn-outline-dark btn-sm" id="hp-tingkat-Paket" onclick="pilihTingkatDariHp('Paket')">3. Paket / Custom</button>
                 </div>
 
                 <!-- CUSTOM ISI/POTONG JIKA PAKET DIPILIH -->
                 <div id="panelCustomPaketHp" class="d-none align-items-center gap-1 small bg-light p-2 rounded border mb-2">
                     <span class="text-muted fw-bold">Isi/Potong:</span>
-                    <input type="number" step="0.5" min="0.1" id="txtCustomPengaliHp" class="form-control form-control-sm text-center" style="width:76px;" value="5" oninput="sinkronCustomPaketDariHp()">
-                    <input type="text" id="txtCustomSatuanHp" class="form-control form-control-sm" placeholder="PAK/RCG" oninput="sinkronCustomPaketDariHp()">
+                    <input type="number" step="0.5" min="0.1" id="txtCustomPengaliHp" class="form-control form-control-sm text-center" style="width:76px;" value="5" oninput="jadwalCustomPaketHp()">
+                    <input type="text" id="txtCustomSatuanHp" class="form-control form-control-sm" placeholder="PAK/RCG" oninput="jadwalCustomPaketHp()">
                 </div>
 
                 <!-- INPUT CARI & KATEGORI -->
@@ -465,23 +465,24 @@
                     <button type="button" class="btn btn-outline-secondary bg-white" onclick="bukaScannerKamera()" title="Scan Barcode Kamera">
                         <i class="fa-solid fa-barcode"></i>
                     </button>
-                    <input type="text" id="txtCariPopupHp" class="form-control" placeholder="Ketik nama atau kode barang..." oninput="sinkronDariPopupHp()">
-                    <button type="button" class="btn btn-outline-danger" onclick="document.getElementById('txtCariPopupHp').value=''; sinkronDariPopupHp(); document.getElementById('txtCariPopupHp').focus();"><i class="fa-solid fa-xmark"></i></button>
+                    <input type="text" id="txtCariPopupHp" class="form-control" placeholder="Ketik nama atau kode barang..." oninput="jadwalCariDariPopupHp()">
+                    <button type="button" class="btn btn-outline-danger" onclick="resetCariPopupHp()"><i class="fa-solid fa-xmark"></i></button>
                 </div>
 
-                <div class="mb-2">
+                <div class="d-flex gap-2 align-items-center mb-2">
                     <select id="selKategoriPopupHp" class="form-select form-select-sm" onchange="sinkronKategoriDariPopupHp()">
                         <option value="">Semua Kategori</option>
                     </select>
+                    <span class="badge bg-light text-dark border text-nowrap" id="lblInfoHasilHp">0 brg</span>
                 </div>
 
                 <!-- DAFTAR BARANG -->
-                <div class="table-responsive border rounded" style="max-height: 56vh; overflow-y: auto;">
+                <div class="table-responsive border rounded" id="wrapScrollPopupHp" style="max-height: 55vh; overflow-y: auto;" onscroll="cekScrollPopupHp()">
                     <table class="table table-sm table-hover align-middle mb-0">
                         <thead class="table-light sticky-top">
                             <tr>
                                 <th>Barang</th>
-                                <th class="text-end">Harga (<span class="hdr-mode">Eceran</span>)</th>
+                                <th class="text-end">Harga (<span id="hdrModePopupHp">Eceran</span>)</th>
                                 <th class="text-center">Stok</th>
                             </tr>
                         </thead>
@@ -885,6 +886,7 @@
 <script>
     const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyBYAqnhbKJK6X2qU1DaX7XyLsMkwHqSEuGvJ2vvNC96z9OvrJAcvb70Krpqxag-MT7/exec';
     const STORAGE_TUNDA_KEY = 'kasir_toko_bp_aman_tunda_v1';
+    const FORMAT_IDR = new Intl.NumberFormat('id-ID');
 
     let masterBarang = [];
     let keranjang = [];
@@ -897,6 +899,15 @@
     let notaTerakhirData = null;
     let masterBarangTerbuka = false;
     let aksiPinPending = null;
+
+    // Kontrol render bertahap agar super ringan di HP & PC
+    const LIMIT_AWAL_HP = 60;
+    const LIMIT_AWAL_PC = 120;
+    let batasRenderHp = LIMIT_AWAL_HP;
+    let batasRenderPc = LIMIT_AWAL_PC;
+    let timerCariHp = null;
+    let timerCariPc = null;
+    let timerCustomHp = null;
 
     let laporanPenjualanData = [];
     let laporanDetailData = [];
@@ -945,6 +956,11 @@
         }, 1000);
     }
 
+    function isPopupHpTerbuka() {
+        const modalEl = document.getElementById('modalCariBarangHp');
+        return !!(modalEl && modalEl.classList.contains('show'));
+    }
+
     function bukaPopupCariBarangHp() {
         const modalEl = document.getElementById('modalCariBarangHp');
         const inputPopup = document.getElementById('txtCariPopupHp');
@@ -958,7 +974,8 @@
         if (inputPopup) {
             inputPopup.value = document.getElementById('txtCari').value;
         }
-        sinkronPopupHp();
+        batasRenderHp = LIMIT_AWAL_HP;
+        sinkronPopupHp(true);
 
         const modalInst = bootstrap.Modal.getOrCreateInstance(modalEl);
         const onShown = function() {
@@ -969,29 +986,92 @@
         modalInst.show();
     }
 
-    function sinkronDariPopupHp() {
+    function pilihModeDariHp(mode) {
+        if (modeJual === mode) return;
+        modeJual = mode;
+        document.getElementById('lblModeAktif').innerText = mode;
+        ['Eceran', 'Grosiran', 'Cabang'].forEach(m => {
+            const btn = document.getElementById('btn-' + m);
+            if (btn) btn.className = (m === mode) ? 'btn btn-primary btn-sm mode-btn active' : 'btn btn-outline-primary btn-sm mode-btn';
+        });
+        perbaruiBadgeTriggerHp();
+        batasRenderHp = LIMIT_AWAL_HP;
+        const wrapScroll = document.getElementById('wrapScrollPopupHp');
+        if (wrapScroll) wrapScroll.scrollTop = 0;
+        sinkronPopupHp(true);
+    }
+
+    function pilihTingkatDariHp(tingkat) {
+        if (tingkatHarga === tingkat) return;
+        tingkatHarga = tingkat;
+        const label = tingkat === 'Dus' ? 'Dus-an' : (tingkat === 'Paket' ? 'Paket/Custom' : 'Satuan');
+        document.getElementById('lblTingkatAktif').innerText = label;
+
+        ['Satuan', 'Dus', 'Paket'].forEach(t => {
+            const btn = document.getElementById('btn-tingkat-' + t);
+            if (btn) btn.className = (t === tingkat) ? 'btn btn-dark active' : 'btn btn-outline-dark';
+        });
+
+        const panelCustom = document.getElementById('panelCustomPaket');
+        if (panelCustom) {
+            panelCustom.classList.toggle('d-none', tingkat !== 'Paket');
+            panelCustom.classList.toggle('d-flex', tingkat === 'Paket');
+        }
+
+        perbaruiBadgeTriggerHp();
+        batasRenderHp = LIMIT_AWAL_HP;
+        const wrapScroll = document.getElementById('wrapScrollPopupHp');
+        if (wrapScroll) wrapScroll.scrollTop = 0;
+        sinkronPopupHp(true);
+    }
+
+    function jadwalCariDariPopupHp() {
+        clearTimeout(timerCariHp);
+        timerCariHp = setTimeout(() => {
+            const inputPopup = document.getElementById('txtCariPopupHp');
+            if (!inputPopup) return;
+            document.getElementById('txtCari').value = inputPopup.value;
+            batasRenderHp = LIMIT_AWAL_HP;
+            const wrapScroll = document.getElementById('wrapScrollPopupHp');
+            if (wrapScroll) wrapScroll.scrollTop = 0;
+            filterKatalog(false, true);
+            sinkronPopupHp(true);
+        }, 75);
+    }
+
+    function resetCariPopupHp() {
         const inputPopup = document.getElementById('txtCariPopupHp');
-        if (!inputPopup) return;
-        document.getElementById('txtCari').value = inputPopup.value;
-        filterKatalog();
-        sinkronPopupHp();
+        if (inputPopup) {
+            inputPopup.value = '';
+            inputPopup.focus();
+        }
+        document.getElementById('txtCari').value = '';
+        batasRenderHp = LIMIT_AWAL_HP;
+        filterKatalog(false, true);
+        sinkronPopupHp(true);
     }
 
     function sinkronKategoriDariPopupHp() {
         const selKatHp = document.getElementById('selKategoriPopupHp');
         if (!selKatHp) return;
         document.getElementById('selKategori').value = selKatHp.value;
-        filterKatalog();
-        sinkronPopupHp();
+        batasRenderHp = LIMIT_AWAL_HP;
+        const wrapScroll = document.getElementById('wrapScrollPopupHp');
+        if (wrapScroll) wrapScroll.scrollTop = 0;
+        filterKatalog(false, true);
+        sinkronPopupHp(true);
     }
 
-    function sinkronCustomPaketDariHp() {
-        const pHp = document.getElementById('txtCustomPengaliHp');
-        const sHp = document.getElementById('txtCustomSatuanHp');
-        if (pHp) document.getElementById('txtCustomPengali').value = pHp.value;
-        if (sHp) document.getElementById('txtCustomSatuan').value = sHp.value;
-        refreshHargaTingkat(true);
-        sinkronPopupHp();
+    function jadwalCustomPaketHp() {
+        clearTimeout(timerCustomHp);
+        timerCustomHp = setTimeout(() => {
+            const pHp = document.getElementById('txtCustomPengaliHp');
+            const sHp = document.getElementById('txtCustomSatuanHp');
+            if (pHp) document.getElementById('txtCustomPengali').value = pHp.value;
+            if (sHp) document.getElementById('txtCustomSatuan').value = sHp.value;
+            batasRenderHp = LIMIT_AWAL_HP;
+            sinkronPopupHp(true);
+        }, 100);
     }
 
     function perbaruiBadgeTriggerHp() {
@@ -1001,7 +1081,17 @@
         badge.innerText = `${modeJual} • ${labelTingkat}`;
     }
 
-    function sinkronPopupHp() {
+    function cekScrollPopupHp() {
+        const wrap = document.getElementById('wrapScrollPopupHp');
+        if (!wrap) return;
+        if (batasRenderHp >= katalogTampil.length) return;
+        if (wrap.scrollTop + wrap.clientHeight >= wrap.scrollHeight - 140) {
+            batasRenderHp += LIMIT_AWAL_HP;
+            renderDaftarPopupHp();
+        }
+    }
+
+    function sinkronPopupHp(paksaRender = false) {
         ['Eceran', 'Grosiran', 'Cabang'].forEach(m => {
             const btn = document.getElementById('hp-mode-' + m);
             if (btn) btn.className = (m === modeJual) ? 'btn btn-primary btn-sm' : 'btn btn-outline-primary btn-sm';
@@ -1011,6 +1101,9 @@
             if (btn) btn.className = (t === tingkatHarga) ? 'btn btn-dark btn-sm' : 'btn btn-outline-dark btn-sm';
         });
 
+        const hdrModeHp = document.getElementById('hdrModePopupHp');
+        if (hdrModeHp) hdrModeHp.innerText = modeJual;
+
         const panelHp = document.getElementById('panelCustomPaketHp');
         if (panelHp) {
             if (tingkatHarga === 'Paket') {
@@ -1018,38 +1111,54 @@
                 panelHp.classList.add('d-flex');
                 const pHp = document.getElementById('txtCustomPengaliHp');
                 const sHp = document.getElementById('txtCustomSatuanHp');
-                if (pHp) pHp.value = document.getElementById('txtCustomPengali').value;
-                if (sHp) sHp.value = document.getElementById('txtCustomSatuan').value;
+                if (pHp && document.activeElement !== pHp) pHp.value = document.getElementById('txtCustomPengali').value;
+                if (sHp && document.activeElement !== sHp) sHp.value = document.getElementById('txtCustomSatuan').value;
             } else {
                 panelHp.classList.add('d-none');
                 panelHp.classList.remove('d-flex');
             }
         }
 
+        if (paksaRender || isPopupHpTerbuka()) {
+            renderDaftarPopupHp();
+        }
+    }
+
+    function renderDaftarPopupHp() {
         const tbodyHp = document.getElementById('tbodyKatalogPopupHp');
+        const lblInfo = document.getElementById('lblInfoHasilHp');
         if (!tbodyHp) return;
 
-        if (!katalogTampil.length) {
+        const total = katalogTampil.length;
+        if (lblInfo) lblInfo.innerText = `${total} brg`;
+
+        if (!total) {
             tbodyHp.innerHTML = '<tr><td colspan="3" class="text-center text-muted py-4">Barang tidak ditemukan</td></tr>';
             return;
         }
 
-        tbodyHp.innerHTML = katalogTampil.map(b => {
+        const sliceItems = katalogTampil.slice(0, batasRenderHp);
+        const rowsHtml = new Array(sliceItems.length);
+
+        for (let i = 0; i < sliceItems.length; i++) {
+            const b = sliceItems[i];
             const info = ambilInfoHargaDanPotong(b);
             const stok = Number(b.stok) || 0;
             const badgeStok = stok <= 0 ? 'bg-dark text-warning' : (stok <= (Number(b.stok_min) || 5) ? 'bg-danger' : 'bg-secondary');
             const labelStok = stok <= 0 ? '0' : stok;
-            return `
-                <tr style="cursor:pointer;" onclick="pilihBarangDariPopupHp('${b.id_barang}')">
-                    <td>
-                        <div class="fw-bold small">${b.nama_barang}</div>
-                        <div class="text-muted" style="font-size:11px;">${b.id_barang} • ${info.satuanLabel}</div>
-                    </td>
-                    <td class="text-end fw-bold text-primary small text-nowrap">Rp ${Number(info.harga).toLocaleString('id-ID')}</td>
-                    <td class="text-center"><span class="badge ${badgeStok}">${labelStok}</span></td>
-                </tr>
-            `;
-        }).join('');
+            rowsHtml[i] =
+                `<tr style="cursor:pointer;" onclick="pilihBarangDariPopupHp('${b.id_barang}')">` +
+                    `<td><div class="fw-bold small">${b.nama_barang}</div><div class="text-muted" style="font-size:11px;">${b.id_barang} • ${info.satuanLabel}</div></td>` +
+                    `<td class="text-end fw-bold text-primary small text-nowrap">Rp ${FORMAT_IDR.format(Number(info.harga) || 0)}</td>` +
+                    `<td class="text-center"><span class="badge ${badgeStok}">${labelStok}</span></td>` +
+                `</tr>`;
+        }
+
+        if (total > sliceItems.length) {
+            rowsHtml.push(`<tr><td colspan="3" class="text-center text-muted small py-2">Scroll ke bawah untuk muat lainnya (${sliceItems.length}/${total})...</td></tr>`);
+        }
+
+        tbodyHp.innerHTML = rowsHtml.join('');
     }
 
     function pilihBarangDariPopupHp(idBarang) {
@@ -1057,7 +1166,8 @@
         document.getElementById('txtCari').value = '';
         const inputPopup = document.getElementById('txtCariPopupHp');
         if (inputPopup) inputPopup.value = '';
-        filterKatalog();
+        batasRenderHp = LIMIT_AWAL_HP;
+        filterKatalog(false, true);
         const modalEl = document.getElementById('modalCariBarangHp');
         const inst = bootstrap.Modal.getInstance(modalEl);
         if (inst) inst.hide();
@@ -1267,7 +1377,7 @@
                 <div class="text-truncate me-2">
                     <span class="fw-bold">${t.pelanggan}</span>
                     <span class="text-muted" style="font-size:11px;">(${t.jam} • ${t.items.length} item)</span>
-                    <div class="fw-bold text-primary" style="font-size:11px;">Rp ${Number(t.total || 0).toLocaleString('id-ID')}</div>
+                    <div class="fw-bold text-primary" style="font-size:11px;">Rp ${FORMAT_IDR.format(Number(t.total || 0))}</div>
                 </div>
                 <div class="d-flex gap-1 text-nowrap">
                     <button type="button" class="btn btn-primary btn-sm py-0 px-2" onclick="lanjutkanTransaksiTertunda('${t.id}')">Lanjut</button>
@@ -1471,6 +1581,10 @@
         } else {
             idxKatalogAktif = nextIdx;
         }
+        if (idxKatalogAktif >= batasRenderPc) {
+            batasRenderPc = idxKatalogAktif + LIMIT_AWAL_PC;
+            renderKatalog(katalogTampil);
+        }
         sorotBarisKatalog();
     }
 
@@ -1478,7 +1592,7 @@
         if (!katalogTampil.length) return false;
         const q = document.getElementById('txtCari').value.trim();
         const exact = q
-            ? katalogTampil.find(b => String(b.id_barang).toLowerCase() === q.toLowerCase())
+            ? katalogTampil.find(b => b._idLower === q.toLowerCase())
             : null;
         const targetBrg = exact || katalogTampil[idxKatalogAktif] || katalogTampil[0];
         if (!targetBrg) return false;
@@ -1648,7 +1762,7 @@
         document.querySelectorAll('.hdr-mode').forEach(el => el.innerText = mode);
         ['Eceran', 'Grosiran', 'Cabang'].forEach(m => {
             const btn = document.getElementById('btn-' + m);
-            btn.className = (m === mode) ? 'btn btn-primary btn-sm mode-btn active' : 'btn btn-outline-primary btn-sm mode-btn';
+            if (btn) btn.className = (m === mode) ? 'btn btn-primary btn-sm mode-btn active' : 'btn btn-outline-primary btn-sm mode-btn';
         });
         perbaruiBadgeTriggerHp();
         refreshHargaTingkat(true);
@@ -1662,16 +1776,18 @@
 
         ['Satuan', 'Dus', 'Paket'].forEach(t => {
             const btn = document.getElementById('btn-tingkat-' + t);
-            btn.className = (t === tingkat) ? 'btn btn-dark active' : 'btn btn-outline-dark';
+            if (btn) btn.className = (t === tingkat) ? 'btn btn-dark active' : 'btn btn-outline-dark';
         });
 
         const panelCustom = document.getElementById('panelCustomPaket');
-        if (tingkat === 'Paket') {
-            panelCustom.classList.remove('d-none');
-            panelCustom.classList.add('d-flex');
-        } else {
-            panelCustom.classList.add('d-none');
-            panelCustom.classList.remove('d-flex');
+        if (panelCustom) {
+            if (tingkat === 'Paket') {
+                panelCustom.classList.remove('d-none');
+                panelCustom.classList.add('d-flex');
+            } else {
+                panelCustom.classList.add('d-none');
+                panelCustom.classList.remove('d-flex');
+            }
         }
 
         perbaruiBadgeTriggerHp();
@@ -1736,8 +1852,24 @@
     }
 
     function refreshHargaTingkat(pertahankanPosisi = true) {
-        filterKatalog(pertahankanPosisi);
+        if (window.innerWidth < 992) {
+            batasRenderHp = LIMIT_AWAL_HP;
+            sinkronPopupHp(true);
+            return;
+        }
+        filterKatalog(pertahankanPosisi, false);
         sorotBarisKatalog();
+    }
+
+    function siapkanIndeksBarang(list) {
+        if (!Array.isArray(list)) return [];
+        for (let i = 0; i < list.length; i++) {
+            const b = list[i];
+            b._idLower = String(b.id_barang || '').toLowerCase();
+            b._namaLower = String(b.nama_barang || '').toLowerCase();
+            b._katStr = String(b.kategori || '');
+        }
+        return list;
     }
 
     function loadBarang() {
@@ -1745,7 +1877,7 @@
         fetch(WEB_APP_URL + '?action=getBarang')
             .then(res => res.json())
             .then(data => {
-                masterBarang = Array.isArray(data) ? data : [];
+                masterBarang = siapkanIndeksBarang(Array.isArray(data) ? data : []);
                 isiFilterKategori();
                 filterKatalog();
                 renderTabelMaster();
@@ -1773,20 +1905,38 @@
         }
     }
 
-    function filterKatalog(pertahankanPosisi = false) {
+    function jadwalFilterKatalog() {
+        clearTimeout(timerCariPc);
+        timerCariPc = setTimeout(() => {
+            filterKatalog(false, false);
+        }, 65);
+    }
+
+    function cekScrollKatalogPc() {
+        const wrap = document.getElementById('wrapCatalogScroll');
+        if (!wrap) return;
+        if (batasRenderPc >= katalogTampil.length) return;
+        if (wrap.scrollTop + wrap.clientHeight >= wrap.scrollHeight - 140) {
+            batasRenderPc += LIMIT_AWAL_PC;
+            renderKatalog(katalogTampil);
+        }
+    }
+
+    function filterKatalog(pertahankanPosisi = false, skipRenderPc = false) {
         const q = document.getElementById('txtCari').value.toLowerCase().trim();
         const kat = document.getElementById('selKategori').value;
         const prevIdx = idxKatalogAktif;
 
-        const hasil = masterBarang.filter(b => {
-            const cocokKat = !kat || String(b.kategori) === kat;
-            const cocokQ = !q ||
-                String(b.id_barang).toLowerCase().includes(q) ||
-                String(b.nama_barang).toLowerCase().includes(q);
-            return cocokKat && cocokQ;
-        });
+        const hasil = [];
+        for (let i = 0; i < masterBarang.length; i++) {
+            const b = masterBarang[i];
+            if (kat && b._katStr !== kat) continue;
+            if (q && !b._idLower.includes(q) && !b._namaLower.includes(q)) continue;
+            hasil.push(b);
+        }
 
         katalogTampil = hasil;
+        batasRenderPc = LIMIT_AWAL_PC;
         if (!hasil.length) {
             idxKatalogAktif = 0;
         } else if (pertahankanPosisi && prevIdx >= 0 && prevIdx < hasil.length) {
@@ -1794,8 +1944,13 @@
         } else {
             idxKatalogAktif = 0;
         }
-        renderKatalog(hasil);
-        sinkronPopupHp();
+
+        if (!skipRenderPc && window.innerWidth >= 992) {
+            renderKatalog(hasil);
+        }
+        if (isPopupHpTerbuka()) {
+            sinkronPopupHp(true);
+        }
     }
 
     function renderKatalog(items) {
@@ -1805,23 +1960,32 @@
             return;
         }
 
-        tbody.innerHTML = items.map((b, i) => {
+        const sliceItems = items.slice(0, batasRenderPc);
+        const rowsHtml = new Array(sliceItems.length);
+
+        for (let i = 0; i < sliceItems.length; i++) {
+            const b = sliceItems[i];
             const info = ambilInfoHargaDanPotong(b);
             const stok = Number(b.stok) || 0;
             const badgeStok = stok <= 0 ? 'bg-dark text-warning' : (stok <= (Number(b.stok_min) || 5) ? 'bg-danger' : 'bg-secondary');
             const labelStok = stok <= 0 ? '0 (Kosong)' : stok;
             const aktifCls = (i === idxKatalogAktif) ? ' active-row' : '';
-            return `
-                <tr class="item-row${aktifCls}" onclick="idxKatalogAktif=${i}; sorotBarisKatalog(); tambahKeKeranjang('${b.id_barang}')">
-                    <td class="font-monospace small">${b.id_barang}</td>
-                    <td class="fw-bold">${b.nama_barang}</td>
-                    <td class="col-kat-hp"><span class="badge bg-light text-dark border">${b.kategori || '-'}</span></td>
-                    <td class="text-end fw-bold text-primary">Rp ${Number(info.harga).toLocaleString('id-ID')}</td>
-                    <td class="text-center"><span class="badge ${badgeStok}">${labelStok}</span></td>
-                    <td class="text-center small">${info.satuanLabel}</td>
-                </tr>
-            `;
-        }).join('');
+            rowsHtml[i] =
+                `<tr class="item-row${aktifCls}" onclick="idxKatalogAktif=${i}; sorotBarisKatalog(); tambahKeKeranjang('${b.id_barang}')">` +
+                    `<td class="font-monospace small">${b.id_barang}</td>` +
+                    `<td class="fw-bold">${b.nama_barang}</td>` +
+                    `<td class="col-kat-hp"><span class="badge bg-light text-dark border">${b.kategori || '-'}</span></td>` +
+                    `<td class="text-end fw-bold text-primary">Rp ${FORMAT_IDR.format(Number(info.harga) || 0)}</td>` +
+                    `<td class="text-center"><span class="badge ${badgeStok}">${labelStok}</span></td>` +
+                    `<td class="text-center small">${info.satuanLabel}</td>` +
+                `</tr>`;
+        }
+
+        if (items.length > sliceItems.length) {
+            rowsHtml.push(`<tr><td colspan="6" class="text-center text-muted small py-2">Scroll ke bawah untuk muat lainnya (${sliceItems.length}/${items.length})...</td></tr>`);
+        }
+
+        tbody.innerHTML = rowsHtml.join('');
     }
 
     function tambahKeKeranjang(idBarang) {
@@ -1963,7 +2127,7 @@
                     <td>
                         <input type="number" min="0" class="form-control form-control-sm text-end p-1" value="${item.harga_satuan}" onchange="ubahHargaItem(${idx}, this.value)">
                     </td>
-                    <td class="text-end fw-bold small">Rp ${Number(item.subtotal).toLocaleString('id-ID')}</td>
+                    <td class="text-end fw-bold small">Rp ${FORMAT_IDR.format(Number(item.subtotal) || 0)}</td>
                     <td class="text-center">
                         <button class="btn btn-link text-danger p-0" onclick="hapusKeranjang(${idx})"><i class="fa-solid fa-xmark"></i></button>
                     </td>
@@ -2011,11 +2175,11 @@
         const bayar = Number(document.getElementById('txtBayar').value) || 0;
         const kembali = bayar - total;
 
-        document.getElementById('displayTotal').innerText = 'Rp ' + total.toLocaleString('id-ID');
+        document.getElementById('displayTotal').innerText = 'Rp ' + FORMAT_IDR.format(total);
         document.getElementById('infoSubtotalDiskon').innerHTML =
-            `<span>Subtotal: Rp ${subtotal.toLocaleString('id-ID')}</span>` +
-            `<span class="text-danger fw-bold">Diskon: Rp ${diskon.toLocaleString('id-ID')}</span>`;
-        document.getElementById('txtKembalian').value = 'Rp ' + (kembali > 0 ? kembali : 0).toLocaleString('id-ID');
+            `<span>Subtotal: Rp ${FORMAT_IDR.format(subtotal)}</span>` +
+            `<span class="text-danger fw-bold">Diskon: Rp ${FORMAT_IDR.format(diskon)}</span>`;
+        document.getElementById('txtKembalian').value = 'Rp ' + FORMAT_IDR.format(kembali > 0 ? kembali : 0);
     }
 
     function simpanTransaksi() {
@@ -2103,13 +2267,13 @@
                 const jml = Number(i.jumlah) || 0;
                 const hrg = Number(i.harga_satuan || i.harga || 0);
                 const sub = Number(i.subtotal) || (jml * hrg);
-                rincianBarang += `${namaBrg}\n ${jml}x${hrg.toLocaleString('id-ID')} = Rp${sub.toLocaleString('id-ID')}\n`;
+                rincianBarang += `${namaBrg}\n ${jml}x${FORMAT_IDR.format(hrg)} = Rp${FORMAT_IDR.format(sub)}\n`;
             });
         } else {
             rincianBarang = "(Rincian item kosong)\n";
         }
 
-        const barisDiskon = diskon > 0 ? `DISKON  : -Rp${diskon.toLocaleString('id-ID')}\n` : '';
+        const barisDiskon = diskon > 0 ? `DISKON  : -Rp${FORMAT_IDR.format(diskon)}\n` : '';
         const garisTebal = '==============================';
         const garisTipis = '------------------------------';
 
@@ -2125,10 +2289,10 @@ Byr : ${data.trx.metode || 'Cash'}</pre>
             <div class="struk-center">${garisTipis}</div>
             <pre class="struk-left">${rincianBarang.trimEnd()}</pre>
             <div class="struk-center">${garisTipis}</div>
-            <pre class="struk-left">SUBTOT  : Rp${subtotal.toLocaleString('id-ID')}
-${barisDiskon}TOTAL   : Rp${total.toLocaleString('id-ID')}
-BAYAR   : Rp${bayar.toLocaleString('id-ID')}
-KEMBALI : Rp${kembali.toLocaleString('id-ID')}</pre>
+            <pre class="struk-left">SUBTOT  : Rp${FORMAT_IDR.format(subtotal)}
+${barisDiskon}TOTAL   : Rp${FORMAT_IDR.format(total)}
+BAYAR   : Rp${FORMAT_IDR.format(bayar)}
+KEMBALI : Rp${FORMAT_IDR.format(kembali)}</pre>
             <div class="struk-center">${garisTebal}</div>
             <div class="struk-center">* Hatur Nuhun Tos Balanja *</div>
             <div class="struk-center">${garisTebal}</div>
@@ -2162,9 +2326,9 @@ KEMBALI : Rp${kembali.toLocaleString('id-ID')}</pre>
 
         const list = masterBarang.filter(b => {
             if (!q) return true;
-            return String(b.id_barang || '').toLowerCase().includes(q) ||
-                   String(b.nama_barang || '').toLowerCase().includes(q) ||
-                   String(b.kategori || '').toLowerCase().includes(q);
+            return b._idLower.includes(q) ||
+                   b._namaLower.includes(q) ||
+                   b._katStr.toLowerCase().includes(q);
         });
 
         const lbl = document.getElementById('lblJumlahMaster');
@@ -2175,21 +2339,22 @@ KEMBALI : Rp${kembali.toLocaleString('id-ID')}</pre>
             return;
         }
 
-        tbody.innerHTML = list.map(b => `
+        const sliceMaster = list.slice(0, 150);
+        tbody.innerHTML = sliceMaster.map(b => `
             <tr>
                 <td class="font-monospace small">${b.id_barang}</td>
                 <td class="fw-bold">${b.nama_barang}</td>
                 <td>${b.kategori || '-'}</td>
                 <td class="small">${b.satuan_jual || 'PCS'} / ${b.satuan_dus || 'DUS'} (${b.isi_dus || b.isi || 1})</td>
-                <td class="text-end small">${Number(b.harga_eceran || 0).toLocaleString('id-ID')} / ${Number(b.harga_grosir || 0).toLocaleString('id-ID')} / ${Number(b.harga_cabang || 0).toLocaleString('id-ID')}</td>
-                <td class="text-end small">${Number(b.harga_eceran_2 || 0).toLocaleString('id-ID')} / ${Number(b.harga_grosir_2 || 0).toLocaleString('id-ID')} / ${Number(b.harga_cabang_2 || 0).toLocaleString('id-ID')}</td>
+                <td class="text-end small">${FORMAT_IDR.format(Number(b.harga_eceran || 0))} / ${FORMAT_IDR.format(Number(b.harga_grosir || 0))} / ${FORMAT_IDR.format(Number(b.harga_cabang || 0))}</td>
+                <td class="text-end small">${FORMAT_IDR.format(Number(b.harga_eceran_2 || 0))} / ${FORMAT_IDR.format(Number(b.harga_grosir_2 || 0))} / ${FORMAT_IDR.format(Number(b.harga_cabang_2 || 0))}</td>
                 <td class="text-center fw-bold">${b.stok || 0}</td>
                 <td class="text-center">
                     <button class="btn btn-warning btn-sm py-0 px-1" onclick="editMasterBarang('${b.id_barang}')"><i class="fa-solid fa-pen"></i></button>
                     <button class="btn btn-danger btn-sm py-0 px-1" onclick="hapusMasterBarang('${b.id_barang}')"><i class="fa-solid fa-trash"></i></button>
                 </td>
             </tr>
-        `).join('');
+        `).join('') + (list.length > 150 ? `<tr><td colspan="8" class="text-center text-muted small py-2">Menampilkan 150 dari ${list.length} barang. Ketik kata kunci pencarian untuk menyaring lebih spesifik.</td></tr>` : '');
     }
 
     function simpanMasterBarang() {
@@ -2456,11 +2621,11 @@ KEMBALI : Rp${kembali.toLocaleString('id-ID')}</pre>
             .filter(d => fakturSet.has(String(d.no_faktur)))
             .reduce((s, d) => s + (Number(d.jumlah) || 0), 0);
 
-        document.getElementById('lapTotalOmzet').innerText = 'Rp ' + totalOmzet.toLocaleString('id-ID');
-        document.getElementById('lapTotalModal').innerText = 'Rp ' + totalModal.toLocaleString('id-ID');
+        document.getElementById('lapTotalOmzet').innerText = 'Rp ' + FORMAT_IDR.format(totalOmzet);
+        document.getElementById('lapTotalModal').innerText = 'Rp ' + FORMAT_IDR.format(totalModal);
         const elLaba = document.getElementById('lapTotalLaba');
         elLaba.className = 'fs-5 fw-bold ' + (totalLaba >= 0 ? 'text-success' : 'text-danger');
-        elLaba.innerText = 'Rp ' + totalLaba.toLocaleString('id-ID');
+        elLaba.innerText = 'Rp ' + FORMAT_IDR.format(totalLaba);
         document.getElementById('lapJumlahTrx').innerText = laporanFilteredRows.length + ' Nota';
         document.getElementById('lapTotalItem').innerText = totalItem + ' Item';
 
@@ -2485,9 +2650,9 @@ KEMBALI : Rp${kembali.toLocaleString('id-ID')}</pre>
                     <td class="small">${p.mode_jual}</td>
                     <td class="small">${p.pelanggan}</td>
                     <td><span class="badge bg-secondary">${p.metode}</span></td>
-                    <td class="text-end fw-bold text-primary">Rp ${Number(p.total || 0).toLocaleString('id-ID')}</td>
-                    <td class="text-end small text-muted">Rp ${Number(p.hpp || 0).toLocaleString('id-ID')}</td>
-                    <td class="text-end fw-bold ${clsLaba}">Rp ${labaRow.toLocaleString('id-ID')}</td>
+                    <td class="text-end fw-bold text-primary">Rp ${FORMAT_IDR.format(Number(p.total || 0))}</td>
+                    <td class="text-end small text-muted">Rp ${FORMAT_IDR.format(Number(p.hpp || 0))}</td>
+                    <td class="text-end fw-bold ${clsLaba}">Rp ${FORMAT_IDR.format(labaRow)}</td>
                     <td class="text-center text-nowrap">
                         <div class="d-inline-flex gap-1">
                             <button type="button" class="btn btn-outline-dark btn-sm py-0 px-2" onclick="lihatDetailFaktur('${p.no_faktur}')">Item</button>
@@ -2511,9 +2676,9 @@ KEMBALI : Rp${kembali.toLocaleString('id-ID')}</pre>
                     <td class="font-monospace small">${i.id_barang}</td>
                     <td>${i.nama_barang}</td>
                     <td class="text-center">${i.jumlah}</td>
-                    <td class="text-end">Rp ${Number(i.harga_satuan || 0).toLocaleString('id-ID')}</td>
-                    <td class="text-end fw-bold">Rp ${Number(i.subtotal || 0).toLocaleString('id-ID')}</td>
-                    <td class="text-end fw-bold ${Number(i.laba || 0) >= 0 ? 'text-success' : 'text-danger'}">Rp ${Number(i.laba || 0).toLocaleString('id-ID')}</td>
+                    <td class="text-end">Rp ${FORMAT_IDR.format(Number(i.harga_satuan || 0))}</td>
+                    <td class="text-end fw-bold">Rp ${FORMAT_IDR.format(Number(i.subtotal || 0))}</td>
+                    <td class="text-end fw-bold ${Number(i.laba || 0) >= 0 ? 'text-success' : 'text-danger'}">Rp ${FORMAT_IDR.format(Number(i.laba || 0))}</td>
                 </tr>
             `).join('')
             : '<tr><td colspan="6" class="text-center text-muted py-2">Tidak ada rincian item</td></tr>';
@@ -2564,7 +2729,7 @@ KEMBALI : Rp${kembali.toLocaleString('id-ID')}</pre>
 
         let daftarFakturTeks = "";
         laporanFilteredRows.forEach(p => {
-            daftarFakturTeks += `${p.no_faktur} (${p.pelanggan || 'Umum'})\n Omzet: Rp${Number(p.total || 0).toLocaleString('id-ID')}\n Laba : Rp${Number(p.laba || 0).toLocaleString('id-ID')}\n`;
+            daftarFakturTeks += `${p.no_faktur} (${p.pelanggan || 'Umum'})\n Omzet: Rp${FORMAT_IDR.format(Number(p.total || 0))}\n Laba : Rp${FORMAT_IDR.format(Number(p.laba || 0))}\n`;
         });
 
         const garisTebal = '============================';
@@ -2792,14 +2957,14 @@ LABA : ${document.getElementById('lapTotalLaba').innerText}</pre>
                     <td class="fw-bold">${b.nama_barang}</td>
                     <td>${b.kategori}</td>
                     <td>${b.satuan_jual}</td>
-                    <td class="text-end fw-bold text-primary">${b.harga_eceran.toLocaleString('id-ID')}</td>
-                    <td class="text-end">${b.harga_grosir.toLocaleString('id-ID')}</td>
-                    <td class="text-end">${b.harga_cabang.toLocaleString('id-ID')}</td>
+                    <td class="text-end fw-bold text-primary">${FORMAT_IDR.format(b.harga_eceran)}</td>
+                    <td class="text-end">${FORMAT_IDR.format(b.harga_grosir)}</td>
+                    <td class="text-end">${FORMAT_IDR.format(b.harga_cabang)}</td>
                     <td>${b.satuan_dus} (${b.isi_dus})</td>
-                    <td class="text-end">${b.harga_eceran_2.toLocaleString('id-ID')}</td>
-                    <td class="text-end">${b.harga_grosir_2.toLocaleString('id-ID')}</td>
+                    <td class="text-end">${FORMAT_IDR.format(b.harga_eceran_2)}</td>
+                    <td class="text-end">${FORMAT_IDR.format(b.harga_grosir_2)}</td>
                     <td>${b.satuan_paket || '-'} (${b.isi_paket})</td>
-                    <td class="text-end">${b.harga_eceran_3.toLocaleString('id-ID')}</td>
+                    <td class="text-end">${FORMAT_IDR.format(b.harga_eceran_3)}</td>
                     <td class="text-end fw-bold">${b.stok}</td>
                 </tr>
             `).join('') + (parsedSqlBarangList.length > 50
