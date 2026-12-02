@@ -256,7 +256,7 @@
                                     <button type="button" class="btn btn-outline-secondary bg-white" id="btnScanBarcode" onclick="bukaScannerKamera()" title="Scan Barcode Kamera">
                                         <i class="fa-solid fa-barcode"></i>
                                     </button>
-                                    <input type="text" id="txtCari" class="form-control" placeholder="Ketik/scan barang, panah ↑/↓ pilih, ENTER masuk..." oninput="jadwalFilterKatalog()" onkeydown="handleKeyCari(event)">
+                                    <input type="text" id="txtCari" class="form-control" placeholder="Ketik/scan barang, panah ↑/↓ pilih, ENTER ke Qty..." oninput="jadwalFilterKatalog()" onkeydown="handleKeyCari(event)">
                                 </div>
                             </div>
                             <div class="col-md-4">
@@ -287,7 +287,7 @@
                             <span><b>F2</b> Cari</span>
                             <span><b>↑/↓</b> Pilih Barang</span>
                             <span><b>←/→</b> Pindah Tingkat Harga (1/2/3)</span>
-                            <span><b>Enter</b> Masuk Keranjang</span>
+                            <span><b>Enter</b> Masuk & Lanjut ke Qty</span>
                             <span><b>E/G/C</b> Mode Harga</span>
                             <span><b>T</b> Tunda</span>
                             <span><b>B</b> Bayar</span>
@@ -926,6 +926,17 @@
         }, 1000);
     }
 
+    function fokusKeQtyKeranjang(idxKeranjang, delayMs = 40) {
+        if (idxKeranjang < 0) return;
+        setTimeout(() => {
+            const qtyInput = document.getElementById('qtyKeranjang_' + idxKeranjang);
+            if (qtyInput) {
+                qtyInput.focus();
+                qtyInput.select();
+            }
+        }, delayMs);
+    }
+
     // --- ALUR KETIK LANGSUNG DI KOLOM NAMA BARANG + POPUP "SILAHKAN PILIH BARANG" ---
     function sinkronDariInlineKeUtama() {
         const inlineEl = document.getElementById('txtCariInlineBarang');
@@ -1048,8 +1059,7 @@
         const brg = hasilPopupSid[index];
         if (!brg) return;
 
-        tambahKeKeranjang(brg.id_barang);
-        const idxKeranjang = keranjang.length - 1;
+        const idxKeranjang = tambahKeKeranjang(brg.id_barang);
 
         const inlineEl = document.getElementById('txtCariInlineBarang');
         const utamaEl = document.getElementById('txtCari');
@@ -1061,25 +1071,17 @@
         const inst = bootstrap.Modal.getInstance(modalEl);
         if (inst) inst.hide();
 
-        setTimeout(() => {
-            const qtyInput = document.getElementById('qtyKeranjang_' + idxKeranjang);
-            if (qtyInput) {
-                qtyInput.focus();
-                qtyInput.select();
-            }
-        }, 80);
+        fokusKeQtyKeranjang(idxKeranjang, 90);
     }
 
     function handleKeyQtyKeranjang(e, idx) {
         if (e.key === 'Enter') {
             e.preventDefault();
             e.stopPropagation();
-            const hargaInput = document.getElementById('hargaKeranjang_' + idx);
-            if (hargaInput) {
-                hargaInput.focus();
-                hargaInput.select();
-            } else {
+            if (window.innerWidth >= 992) {
                 fokusKeInput('txtCariInlineBarang', true);
+            } else {
+                e.target.blur();
             }
         }
     }
@@ -1088,7 +1090,11 @@
         if (e.key === 'Enter') {
             e.preventDefault();
             e.stopPropagation();
-            fokusKeInput('txtCariInlineBarang', true);
+            if (window.innerWidth >= 992) {
+                fokusKeInput('txtCariInlineBarang', true);
+            } else {
+                e.target.blur();
+            }
         }
     }
 
@@ -1298,7 +1304,7 @@
     }
 
     function pilihBarangDariPopupHp(idBarang) {
-        tambahKeKeranjang(idBarang);
+        const idxKeranjang = tambahKeKeranjang(idBarang);
         document.getElementById('txtCari').value = '';
         const inputPopup = document.getElementById('txtCariPopupHp');
         if (inputPopup) inputPopup.value = '';
@@ -1307,6 +1313,8 @@
         const modalEl = document.getElementById('modalCariBarangHp');
         const inst = bootstrap.Modal.getInstance(modalEl);
         if (inst) inst.hide();
+
+        fokusKeQtyKeranjang(idxKeranjang, 110);
     }
 
     function pasangEventScannerKamera() {
@@ -1733,10 +1741,12 @@
         const targetBrg = exact || katalogTampil[idxKatalogAktif] || katalogTampil[0];
         if (!targetBrg) return false;
 
-        tambahKeKeranjang(targetBrg.id_barang);
+        const idxKeranjang = tambahKeKeranjang(targetBrg.id_barang);
         document.getElementById('txtCari').value = '';
+        const inlineEl = document.getElementById('txtCariInlineBarang');
+        if (inlineEl) inlineEl.value = '';
         filterKatalog();
-        fokusKeInput('txtCariInlineBarang', true);
+        fokusKeQtyKeranjang(idxKeranjang, 40);
         return true;
     }
 
@@ -2126,7 +2136,7 @@
             const labelStok = stok <= 0 ? '0 (Kosong)' : stok;
             const aktifCls = (i === idxKatalogAktif) ? ' active-row' : '';
             rowsHtml[i] =
-                `<tr class="item-row${aktifCls}" onclick="idxKatalogAktif=${i}; sorotBarisKatalog(); tambahKeKeranjang('${b.id_barang}')">` +
+                `<tr class="item-row${aktifCls}" onclick="idxKatalogAktif=${i}; sorotBarisKatalog(); fokusKeQtyKeranjang(tambahKeKeranjang('${b.id_barang}'), 30)">` +
                     `<td class="font-monospace small">${b.id_barang}</td>` +
                     `<td class="fw-bold">${b.nama_barang}</td>` +
                     `<td class="col-kat-hp"><span class="badge bg-light text-dark border">${b.kategori || '-'}</span></td>` +
@@ -2155,12 +2165,12 @@
 
     function tambahKeKeranjang(idBarang) {
         const brg = masterBarang.find(b => String(b.id_barang) === String(idBarang));
-        if (!brg) return;
+        if (!brg) return -1;
 
         const stokTersedia = Number(brg.stok) || 0;
         const info = ambilInfoHargaDanPotong(brg);
 
-        const ada = keranjang.find(k =>
+        const idxAda = keranjang.findIndex(k =>
             !k.is_custom &&
             String(k.id_barang) === String(idBarang) &&
             Number(k.pengali_stok) === Number(info.pengali) &&
@@ -2170,7 +2180,9 @@
         );
 
         let qtyBaru = 1;
-        if (ada) {
+        let idxTarget = idxAda;
+        if (idxAda !== -1) {
+            const ada = keranjang[idxAda];
             qtyBaru = ada.jumlah + 1;
             ada.jumlah = qtyBaru;
             ada.harga_satuan = info.harga;
@@ -2193,6 +2205,7 @@
             };
             itemBaru.subtotal = hitungSubtotalItem(itemBaru);
             keranjang.push(itemBaru);
+            idxTarget = keranjang.length - 1;
         }
 
         const totalButuh = qtyBaru * (Number(info.pengali) || 1);
@@ -2205,6 +2218,7 @@
         }
 
         renderKeranjang();
+        return idxTarget;
     }
 
     function tambahItemDadakan() {
