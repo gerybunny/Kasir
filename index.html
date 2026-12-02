@@ -285,6 +285,7 @@
                         </div>
                         <div class="d-flex flex-wrap gap-2 mt-2" style="font-size: 11px; color: #475569;">
                             <span><b>F2</b> Cari</span>
+                            <span><b>P</b> Pelanggan</span>
                             <span><b>↑/↓</b> Pilih Barang</span>
                             <span><b>←/→</b> Pindah Tingkat Harga (1/2/3)</span>
                             <span><b>Enter</b> Masuk & Lanjut ke Qty</span>
@@ -321,8 +322,8 @@
                                 <input type="text" id="txtFaktur" class="form-control form-control-sm font-monospace bg-light" readonly>
                             </div>
                             <div class="col-6 col-md-4">
-                                <label class="form-label mb-0 small fw-bold">Pelanggan / Cabang</label>
-                                <input type="text" id="txtPelanggan" class="form-control form-control-sm" placeholder="Umum / Nama Pelanggan">
+                                <label class="form-label mb-0 small fw-bold">Pelanggan / Cabang [P]</label>
+                                <input type="text" id="txtPelanggan" class="form-control form-control-sm" placeholder="Umum / Nama Pelanggan" onkeydown="handleKeyPelanggan(event)">
                             </div>
                             <div class="col-12 col-md-4">
                                 <div class="total-display py-1 px-2" style="font-size: 1.5rem;" id="displayTotal">Rp 0</div>
@@ -371,18 +372,17 @@
                                         <th class="text-center d-none d-md-table-cell" style="width:92px;">SATUAN</th>
                                         <th class="text-center" style="width:68px;">QTY</th>
                                         <th class="text-end" style="width:95px;">HARGA</th>
-                                        <th class="text-end d-none d-md-table-cell" style="width:62px;">DSC.%</th>
-                                        <th class="text-end d-none d-md-table-cell" style="width:82px;">DSC.Rp</th>
+                                        <th class="text-end d-none d-md-table-cell" style="width:88px;">DSC.Rp</th>
                                         <th class="text-end" style="width:102px;">SUBTOTAL</th>
                                         <th class="text-center" style="width:32px;"></th>
                                     </tr>
                                 </thead>
                                 <tbody id="tbodyKeranjang">
-                                    <tr><td colspan="8" class="text-center text-muted py-4">Keranjang masih kosong</td></tr>
+                                    <tr><td colspan="7" class="text-center text-muted py-4">Keranjang masih kosong</td></tr>
                                 </tbody>
                                 <tfoot class="table-light d-none d-lg-table-footer-group">
                                     <tr>
-                                        <td colspan="8" class="p-1 bg-warning-subtle">
+                                        <td colspan="7" class="p-1 bg-warning-subtle">
                                             <div class="input-group input-group-sm">
                                                 <span class="input-group-text bg-warning fw-bold text-dark"><i class="fa-solid fa-keyboard me-1"></i> Cari Barang [Enter]</span>
                                                 <input type="text" id="txtCariInlineBarang" class="form-control fw-bold" placeholder="Ketik nama atau kode barang di sini lalu tekan ENTER (contoh: KAPAL / MERA), ESC batal..." oninput="sinkronDariInlineKeUtama()" onkeydown="handleKeyInlineBarang(event)">
@@ -937,6 +937,23 @@
         }, delayMs);
     }
 
+    function handleKeyPelanggan(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            e.stopPropagation();
+            const inlineEl = document.getElementById('txtCariInlineBarang');
+            if (inlineEl && inlineEl.offsetParent !== null) {
+                fokusKeInput('txtCariInlineBarang', true);
+            } else {
+                e.target.blur();
+            }
+        } else if (e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
+            e.target.blur();
+        }
+    }
+
     // --- ALUR KETIK LANGSUNG DI KOLOM NAMA BARANG + POPUP "SILAHKAN PILIH BARANG" ---
     function sinkronDariInlineKeUtama() {
         const inlineEl = document.getElementById('txtCariInlineBarang');
@@ -1091,7 +1108,8 @@
         if (e.key === 'Enter') {
             e.preventDefault();
             e.stopPropagation();
-            if (window.innerWidth >= 992) {
+            const inlineEl = document.getElementById('txtCariInlineBarang');
+            if (inlineEl && inlineEl.offsetParent !== null) {
                 fokusKeInput('txtCariInlineBarang', true);
             } else {
                 e.target.blur();
@@ -1876,6 +1894,9 @@
         } else if (huruf === 'c') {
             e.preventDefault();
             setModeJual('Cabang');
+        } else if (huruf === 'p') {
+            e.preventDefault();
+            fokusKeInput('txtPelanggan', true);
         } else if (huruf === 't') {
             e.preventDefault();
             tundaTransaksiAktif();
@@ -2165,10 +2186,8 @@
         const qty = Number(item.jumlah) || 0;
         const harga = Number(item.harga_satuan) || 0;
         const kotor = qty * harga;
-        const dscPct = Math.max(0, Math.min(100, Number(item.dsc_pct) || 0));
         const dscRp = Math.max(0, Number(item.dsc_rp) || 0);
-        const setelahPct = kotor - (kotor * (dscPct / 100));
-        return Math.max(0, Math.round(setelahPct - dscRp));
+        return Math.max(0, Math.round(kotor - dscRp));
     }
 
     function tambahKeKeranjang(idBarang) {
@@ -2183,7 +2202,6 @@
             String(k.id_barang) === String(idBarang) &&
             Number(k.pengali_stok) === Number(info.pengali) &&
             Number(k.harga_satuan) === Number(info.harga) &&
-            (Number(k.dsc_pct) || 0) === 0 &&
             (Number(k.dsc_rp) || 0) === 0
         );
 
@@ -2203,7 +2221,6 @@
                 nama_barang: brg.nama_barang,
                 jumlah: 1,
                 harga_satuan: info.harga,
-                dsc_pct: 0,
                 dsc_rp: 0,
                 diskon_rp: 0,
                 subtotal: info.harga,
@@ -2255,7 +2272,6 @@
             nama_barang: nama,
             jumlah: qty,
             harga_satuan: harga,
-            dsc_pct: 0,
             dsc_rp: 0,
             diskon_rp: 0,
             subtotal: qty * harga,
@@ -2288,7 +2304,7 @@
     function renderKeranjang() {
         const tbody = document.getElementById('tbodyKeranjang');
         if (!keranjang.length) {
-            tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">Keranjang masih kosong</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">Keranjang masih kosong</td></tr>';
             document.getElementById('displayTotal').innerText = 'Rp 0';
             document.getElementById('infoSubtotalDiskon').innerHTML = '<span>Subtotal: Rp 0</span><span>Diskon: Rp 0</span>';
             hitungRingkasanBayar();
@@ -2326,10 +2342,7 @@
                         <input type="number" min="0" id="hargaKeranjang_${idx}" class="form-control form-control-sm text-end p-1" value="${item.harga_satuan}" onchange="ubahHargaItem(${idx}, this.value)" onkeydown="handleKeyHargaKeranjang(event, ${idx})">
                     </td>
                     <td class="d-none d-md-table-cell">
-                        <input type="number" min="0" max="100" step="0.5" class="form-control form-control-sm text-end p-1" value="${item.dsc_pct || 0}" onchange="ubahDiskonBaris(${idx}, this.value, ${item.dsc_rp || 0})">
-                    </td>
-                    <td class="d-none d-md-table-cell">
-                        <input type="number" min="0" class="form-control form-control-sm text-end p-1" value="${item.dsc_rp || 0}" onchange="ubahDiskonBaris(${idx}, ${item.dsc_pct || 0}, this.value)">
+                        <input type="number" min="0" class="form-control form-control-sm text-end p-1" value="${item.dsc_rp || 0}" onchange="ubahDiskonBaris(${idx}, this.value)">
                     </td>
                     <td class="text-end fw-bold small">Rp ${FORMAT_IDR.format(Number(item.subtotal) || 0)}</td>
                     <td class="text-center">
@@ -2365,10 +2378,9 @@
         renderKeranjang();
     }
 
-    function ubahDiskonBaris(idx, pctVal, rpVal) {
+    function ubahDiskonBaris(idx, rpVal) {
         const item = keranjang[idx];
         if (!item) return;
-        item.dsc_pct = Math.max(0, Math.min(100, Number(pctVal) || 0));
         item.dsc_rp = Math.max(0, Number(rpVal) || 0);
         const kotor = (Number(item.jumlah) || 0) * (Number(item.harga_satuan) || 0);
         item.subtotal = hitungSubtotalItem(item);
