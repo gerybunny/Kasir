@@ -1014,7 +1014,7 @@
 
         const lblCount = document.getElementById('lblCountPopupSid');
         const lblMode = document.getElementById('lblModePopupSid');
-        const labelTingkat = tingkatHarga === 'Dus' ? 'Dus-an' : (tingkatHarga === 'Paket' ? 'Paket/Custom' : 'Satuan');
+        const labelTingkat = tingkatHarga === 'Dus' ? 'Terbanyak' : (tingkatHarga === 'Paket' ? 'Paket/Custom' : 'Satuan');
         if (lblCount) lblCount.innerText = cocok.length + (cocok.length >= 100 ? '+ item' : ' item');
         if (lblMode) lblMode.innerText = `${modeJual} • ${labelTingkat}`;
 
@@ -1165,7 +1165,7 @@
     function pilihTingkatDariHp(tingkat) {
         if (tingkatHarga === tingkat) return;
         tingkatHarga = tingkat;
-        const label = tingkat === 'Dus' ? 'Dus-an' : (tingkat === 'Paket' ? 'Paket/Custom' : 'Satuan');
+        const label = tingkat === 'Dus' ? 'Terbanyak' : (tingkat === 'Paket' ? 'Paket/Custom' : 'Satuan');
         document.getElementById('lblTingkatAktif').innerText = label;
 
         ['Satuan', 'Dus', 'Paket'].forEach(t => {
@@ -1238,7 +1238,7 @@
     function perbaruiBadgeTriggerHp() {
         const badge = document.getElementById('badgeModeHpTrigger');
         if (!badge) return;
-        const labelTingkat = tingkatHarga === 'Dus' ? 'Dus-an' : (tingkatHarga === 'Paket' ? 'Paket/Custom' : 'Satuan');
+        const labelTingkat = tingkatHarga === 'Dus' ? 'Terbanyak' : (tingkatHarga === 'Paket' ? 'Paket/Custom' : 'Satuan');
         badge.innerText = `${modeJual} • ${labelTingkat}`;
     }
 
@@ -1964,7 +1964,7 @@
 
     function setTingkatHarga(tingkat, pertahankanPosisi = true) {
         tingkatHarga = tingkat;
-        const label = tingkat === 'Dus' ? 'Dus-an' : (tingkat === 'Paket' ? 'Paket/Custom' : 'Satuan');
+        const label = tingkat === 'Dus' ? 'Terbanyak' : (tingkat === 'Paket' ? 'Paket/Custom' : 'Satuan');
         document.getElementById('lblTingkatAktif').innerText = label;
         document.querySelectorAll('.hdr-tingkat').forEach(el => el.innerText = label);
 
