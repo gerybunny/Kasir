@@ -271,10 +271,10 @@
                         <div class="row g-2 mb-2">
                             <div class="col-md-8">
                                 <div class="input-group input-group-sm">
-                                    <button type="button" class="btn btn-outline-secondary bg-white" id="btnScanBarcode" onclick="bukaScannerKamera()" title="Scan Barcode Kamera">
+                                    <button type="button" class="btn btn-outline-secondary bg-white" id="btnScanBarcode" onclick="bukaScannerKamera('kasir')" title="Scan Barcode Kamera">
                                         <i class="fa-solid fa-barcode"></i>
                                     </button>
-                                    <input type="text" id="txtCari" class="form-control" placeholder="Ketik/scan barang, panah ↑/↓ pilih, ENTER ke Qty..." onfocus="setFokusKolomNavigasi('katalog')" oninput="jadwalFilterKatalog()" onkeydown="handleKeyCari(event)">
+                                    <input type="text" id="txtCari" class="form-control" placeholder="Ketik/scan barcode, panah ↑/↓ pilih, ENTER..." onfocus="setFokusKolomNavigasi('katalog')" oninput="handleInputBarcodeOtomatis(this, 'utama')" onkeydown="handleKeyCari(event)">
                                 </div>
                             </div>
                             <div class="col-md-4">
@@ -302,7 +302,7 @@
                             </table>
                         </div>
                         <div class="d-flex flex-wrap gap-2 mt-2" style="font-size: 11px; color: #475569;">
-                            <span><b>F2</b> Cari</span>
+                            <span><b>F2</b> Cari/Scan</span>
                             <span><b>P</b> Pelanggan</span>
                             <span><b>↑/↓</b> Pilih Baris / Ubah Satuan & Nilai</span>
                             <span><b>←/→</b> Pindah Kolom Barang/Belanja</span>
@@ -329,7 +329,7 @@
                                     <span><i class="fa-solid fa-magnifying-glass me-2"></i> Cari & Tambah Barang...</span>
                                     <span class="badge bg-dark" id="badgeModeHpTrigger">Eceran</span>
                                 </button>
-                                <button type="button" class="btn btn-dark px-3" onclick="bukaScannerKamera()" title="Scan Barcode Kamera">
+                                <button type="button" class="btn btn-dark px-3" onclick="bukaScannerKamera('kasir')" title="Auto-Scan Barcode Kamera">
                                     <i class="fa-solid fa-barcode"></i>
                                 </button>
                             </div>
@@ -403,8 +403,8 @@
                                     <tr>
                                         <td colspan="7" class="p-1 bg-warning-subtle">
                                             <div class="input-group input-group-sm">
-                                                <span class="input-group-text bg-warning fw-bold text-dark"><i class="fa-solid fa-keyboard me-1"></i> Cari Barang [Enter]</span>
-                                                <input type="text" id="txtCariInlineBarang" class="form-control fw-bold" placeholder="Ketik nama atau kode barang di sini lalu tekan ENTER (contoh: KAPAL / MERA), ESC batal..." onfocus="setFokusKolomNavigasi('keranjang')" oninput="sinkronDariInlineKeUtama()" onkeydown="handleKeyInlineBarang(event)">
+                                                <span class="input-group-text bg-warning fw-bold text-dark"><i class="fa-solid fa-barcode me-1"></i> Scan / Cari [Enter]</span>
+                                                <input type="text" id="txtCariInlineBarang" class="form-control fw-bold" placeholder="Scan barcode otomatis masuk atau ketik nama barang lalu tekan ENTER..." onfocus="setFokusKolomNavigasi('keranjang')" oninput="handleInputBarcodeOtomatis(this, 'inline')" onkeydown="handleKeyInlineBarang(event)">
                                                 <button type="button" class="btn btn-dark" onclick="bukaPopupPilihBarangSid(document.getElementById('txtCariInlineBarang').value)"><i class="fa-solid fa-list"></i> Pilih</button>
                                             </div>
                                         </td>
@@ -518,10 +518,10 @@
                 </div>
 
                 <div class="input-group input-group-sm mb-2">
-                    <button type="button" class="btn btn-outline-secondary bg-white" onclick="bukaScannerKamera()" title="Scan Barcode Kamera">
+                    <button type="button" class="btn btn-outline-secondary bg-white" onclick="bukaScannerKamera('kasir')" title="Auto-Scan Barcode Kamera">
                         <i class="fa-solid fa-barcode"></i>
                     </button>
-                    <input type="text" id="txtCariPopupHp" class="form-control" placeholder="Ketik nama atau kode barang..." oninput="jadwalCariDariPopupHp()">
+                    <input type="text" id="txtCariPopupHp" class="form-control" placeholder="Ketik nama atau scan kode barang..." oninput="jadwalCariDariPopupHp()" onkeydown="if(event.key==='Enter'){event.preventDefault(); prosesAutoBarcode(this.value, 'popup_hp');}">
                     <button type="button" class="btn btn-outline-danger" onclick="resetCariPopupHp()"><i class="fa-solid fa-xmark"></i></button>
                 </div>
 
@@ -556,7 +556,7 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header bg-dark text-white py-2">
-                <h6 class="modal-title fw-bold"><i class="fa-solid fa-barcode me-2 text-warning"></i> Scan Barcode Barang</h6>
+                <h6 class="modal-title fw-bold"><i class="fa-solid fa-barcode me-2 text-warning"></i> Auto-Scan Barcode</h6>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body p-2">
@@ -611,13 +611,19 @@
                             <div class="fw-bold small mb-2" id="judulFormBarang">Tambah Barang Baru</div>
                             <input type="hidden" id="isEditBarang" value="0">
                             <div class="row g-2">
-                                <div class="col-md-2"><input type="text" id="fIdBarang" class="form-control form-control-sm" placeholder="Kode / Barcode"></div>
+                                <div class="col-md-3">
+                                    <div class="input-group input-group-sm">
+                                        <input type="text" id="fIdBarang" class="form-control font-monospace" placeholder="Scan / Auto Kode">
+                                        <button type="button" class="btn btn-outline-secondary bg-white" onclick="isiAutoBarcodeMaster()" title="Generate Kode Otomatis"><i class="fa-solid fa-wand-magic-sparkles"></i></button>
+                                        <button type="button" class="btn btn-outline-dark bg-white" onclick="bukaScannerKamera('master')" title="Scan Barcode Kamera"><i class="fa-solid fa-barcode"></i></button>
+                                    </div>
+                                </div>
                                 <div class="col-md-3"><input type="text" id="fNamaBarang" class="form-control form-control-sm" placeholder="Nama Barang"></div>
                                 <div class="col-md-2"><input type="text" id="fKategori" class="form-control form-control-sm" placeholder="Kategori"></div>
                                 <div class="col-md-1"><input type="text" id="fSatBeli" class="form-control form-control-sm" placeholder="Sat Beli" value="DUS"></div>
                                 <div class="col-md-1"><input type="text" id="fSatJual" class="form-control form-control-sm" placeholder="Sat Jual" value="PCS"></div>
                                 <div class="col-md-1"><input type="number" step="any" id="fIsi" class="form-control form-control-sm" placeholder="Isi" value="1"></div>
-                                <div class="col-md-2"><input type="number" step="any" id="fStok" class="form-control form-control-sm" placeholder="Stok" value="0"></div>
+                                <div class="col-md-1"><input type="number" step="any" id="fStok" class="form-control form-control-sm" placeholder="Stok" value="0"></div>
 
                                 <div class="col-md-2"><label class="form-label mb-0" style="font-size:11px;">Modal Terkecil (HPP)</label><input type="number" id="fHBeli" class="form-control form-control-sm" placeholder="HPP"></div>
                                 <div class="col-md-2"><label class="form-label mb-0" style="font-size:11px;">1. Eceran Terkecil</label><input type="number" id="fHEceran" class="form-control form-control-sm" placeholder="Eceran 1"></div>
@@ -896,6 +902,143 @@
 
     let html5QrCodeScanner = null;
     let sedangScanKamera = false;
+    let targetScannerKamera = 'kasir'; // 'kasir' | 'master'
+
+    // --- STATE AUTO-BARCODE (USB SCANNER & KAMERA) ---
+    let timerAutoBarcodeInput = null;
+    let waktuInputTerakhir = 0;
+    let jumlahKetikanCepat = 0;
+    let bufferScanGlobal = '';
+    let waktuScanGlobalTerakhir = 0;
+    let timerResetBufferGlobal = null;
+
+    function bunyiBeepBarcode(sukses = true) {
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            const ctx = new AudioCtx();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(sukses ? 1320 : 340, ctx.currentTime);
+            gain.gain.setValueAtTime(0.08, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + (sukses ? 0.11 : 0.24));
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + (sukses ? 0.12 : 0.25));
+        } catch (e) {}
+    }
+
+    function cariBarangExactBarcode(kodeRaw) {
+        const kode = String(kodeRaw || '').trim().toLowerCase();
+        if (!kode) return null;
+        return masterBarang.find(b => b._idLower === kode) || null;
+    }
+
+    function generateKodeBarcodeOtomatis() {
+        const now = new Date();
+        const yy = String(now.getFullYear()).slice(-2);
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const prefix = yy + mm; // contoh: "2612"
+
+        let maxUrut = 0;
+        const setKode = new Set();
+
+        for (let i = 0; i < masterBarang.length; i++) {
+            const idStr = String(masterBarang[i].id_barang || '').trim();
+            if (!idStr) continue;
+            setKode.add(idStr);
+            if (idStr.startsWith(prefix)) {
+                const sisa = idStr.slice(prefix.length);
+                if (/^\d+$/.test(sisa)) {
+                    const n = parseInt(sisa, 10);
+                    if (n > maxUrut) maxUrut = n;
+                }
+            }
+        }
+
+        let kandidat = maxUrut + 1;
+        let hasil = prefix + String(kandidat).padStart(3, '0');
+        while (setKode.has(hasil)) {
+            kandidat++;
+            hasil = prefix + String(kandidat).padStart(3, '0');
+        }
+        return hasil;
+    }
+
+    function isiAutoBarcodeMaster() {
+        const inputId = document.getElementById('fIdBarang');
+        if (!inputId || inputId.disabled) return;
+        inputId.value = generateKodeBarcodeOtomatis();
+        bunyiBeepBarcode(true);
+        document.getElementById('fNamaBarang').focus();
+    }
+
+    function bersihkanSemuaInputCariBarcode() {
+        const utamaEl = document.getElementById('txtCari');
+        const inlineEl = document.getElementById('txtCariInlineBarang');
+        const popupHpEl = document.getElementById('txtCariPopupHp');
+        if (utamaEl) utamaEl.value = '';
+        if (inlineEl) inlineEl.value = '';
+        if (popupHpEl) popupHpEl.value = '';
+        jumlahKetikanCepat = 0;
+        filterKatalog(false, false);
+    }
+
+    function prosesAutoBarcode(kodeRaw, sumber = 'kasir') {
+        const kode = String(kodeRaw || '').trim();
+        if (!kode) return false;
+
+        const brgExact = cariBarangExactBarcode(kode);
+        if (!brgExact) return false;
+
+        const idxKeranjang = tambahKeKeranjang(brgExact.id_barang);
+        bunyiBeepBarcode(true);
+        bersihkanSemuaInputCariBarcode();
+
+        if (sumber === 'popup_hp' || isPopupHpTerbuka()) {
+            const modalEl = document.getElementById('modalCariBarangHp');
+            const inst = bootstrap.Modal.getInstance(modalEl);
+            if (inst) inst.hide();
+            fokusKeQtyKeranjang(idxKeranjang, 100);
+        } else {
+            fokusKeQtyKeranjang(idxKeranjang, 35);
+        }
+        return true;
+    }
+
+    function handleInputBarcodeOtomatis(inputEl, sumber) {
+        const val = inputEl.value;
+        const sekarang = performance.now();
+        const selisih = sekarang - waktuInputTerakhir;
+        waktuInputTerakhir = sekarang;
+
+        if (selisih > 0 && selisih < 65) {
+            jumlahKetikanCepat++;
+        } else if (val.trim().length <= 1) {
+            jumlahKetikanCepat = 0;
+        }
+
+        if (sumber === 'inline') {
+            const utamaEl = document.getElementById('txtCari');
+            if (utamaEl) utamaEl.value = val;
+        } else if (sumber === 'utama') {
+            const inlineEl = document.getElementById('txtCariInlineBarang');
+            if (inlineEl) inlineEl.value = val;
+        }
+
+        jadwalFilterKatalog();
+
+        clearTimeout(timerAutoBarcodeInput);
+        const trimmed = val.trim();
+        // Jika input berasal dari tembakan barcode scanner cepat (>= 4 karakter & jeda antar karakter < 65ms)
+        if (trimmed.length >= 4 && jumlahKetikanCepat >= 3) {
+            timerAutoBarcodeInput = setTimeout(() => {
+                prosesAutoBarcode(trimmed, sumber);
+            }, 70);
+        }
+    }
 
     function parseAngkaDesimal(val, fallback = 1, minVal = 0.001) {
         if (typeof val === 'number') {
@@ -1109,7 +1252,6 @@
         if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
             const arah = (e.key === 'ArrowUp') ? -1 : 1;
 
-            // 1. Kolom SATUAN: gunakan panah atas/bawah untuk ganti opsi dropdown satuan
             if (kolom === 'satuan' && e.target && e.target.tagName === 'SELECT') {
                 const selectEl = e.target;
                 const nextOptIdx = selectEl.selectedIndex + arah;
@@ -1122,7 +1264,6 @@
                 }
             }
 
-            // 2. Kolom HRG [H] dan DSC.Rp: gunakan panah atas/bawah untuk naik/turunkan nilai nominal
             if (kolom === 'harga' || kolom === 'diskon') {
                 e.preventDefault();
                 e.stopPropagation();
@@ -1139,7 +1280,6 @@
                 return;
             }
 
-            // 3. Kolom QTY (atau ujung opsi satuan): pindah baris atas/bawah
             e.preventDefault();
             e.stopPropagation();
             if (arah === -1 && idx > 0) {
@@ -1213,7 +1353,7 @@
         }
     }
 
-    // --- ALUR KETIK LANGSUNG DI KOLOM NAMA BARANG + POPUP "SILAHKAN PILIH BARANG" ---
+    // --- ALUR KETIK / SCAN DI KOLOM NAMA BARANG + POPUP "SILAHKAN PILIH BARANG" ---
     function sinkronDariInlineKeUtama() {
         const inlineEl = document.getElementById('txtCariInlineBarang');
         const utamaEl = document.getElementById('txtCari');
@@ -1227,6 +1367,10 @@
         if (e.key === 'Enter') {
             e.preventDefault();
             e.stopPropagation();
+            clearTimeout(timerAutoBarcodeInput);
+            if (val && prosesAutoBarcode(val, 'inline')) {
+                return;
+            }
             bukaPopupPilihBarangSid(val);
         } else if (e.key === 'ArrowLeft' && val === '' && window.innerWidth >= 992) {
             e.preventDefault();
@@ -1242,9 +1386,7 @@
         } else if (e.key === 'Escape') {
             e.preventDefault();
             e.stopPropagation();
-            e.target.value = '';
-            document.getElementById('txtCari').value = '';
-            filterKatalog();
+            bersihkanSemuaInputCariBarcode();
         }
     }
 
@@ -1347,11 +1489,7 @@
 
         const idxKeranjang = tambahKeKeranjang(brg.id_barang);
 
-        const inlineEl = document.getElementById('txtCariInlineBarang');
-        const utamaEl = document.getElementById('txtCari');
-        if (inlineEl) inlineEl.value = '';
-        if (utamaEl) utamaEl.value = '';
-        filterKatalog();
+        bersihkanSemuaInputCariBarcode();
 
         const modalEl = document.getElementById('modalSilahkanPilihBarang');
         const inst = bootstrap.Modal.getInstance(modalEl);
@@ -1404,7 +1542,11 @@
         timerCariHp = setTimeout(() => {
             const inputPopup = document.getElementById('txtCariPopupHp');
             if (!inputPopup) return;
-            document.getElementById('txtCari').value = inputPopup.value;
+            const val = inputPopup.value;
+            if (val.trim().length >= 6 && cariBarangExactBarcode(val.trim())) {
+                if (prosesAutoBarcode(val.trim(), 'popup_hp')) return;
+            }
+            document.getElementById('txtCari').value = val;
             batasRenderHp = LIMIT_AWAL_HP;
             const wrapScroll = document.getElementById('wrapScrollPopupHp');
             if (wrapScroll) wrapScroll.scrollTop = 0;
@@ -1505,11 +1647,7 @@
 
     function pilihBarangDariPopupHp(idBarang) {
         const idxKeranjang = tambahKeKeranjang(idBarang);
-        document.getElementById('txtCari').value = '';
-        const inputPopup = document.getElementById('txtCariPopupHp');
-        if (inputPopup) inputPopup.value = '';
-        batasRenderHp = LIMIT_AWAL_HP;
-        filterKatalog(false, true);
+        bersihkanSemuaInputCariBarcode();
         const modalEl = document.getElementById('modalCariBarangHp');
         const inst = bootstrap.Modal.getInstance(modalEl);
         if (inst) inst.hide();
@@ -1539,16 +1677,36 @@
 
                 await html5QrCodeScanner.start(
                     { facingMode: 'environment' },
-                    { fps: 10, qrbox: { width: 240, height: 130 } },
+                    { fps: 12, qrbox: { width: 250, height: 140 } },
                     (decodedText) => {
                         if (!sedangScanKamera) return;
                         sedangScanKamera = false;
                         const hasilKode = String(decodedText || '').trim();
+                        tutupScannerKamera();
+
+                        if (targetScannerKamera === 'master') {
+                            bunyiBeepBarcode(true);
+                            const fId = document.getElementById('fIdBarang');
+                            if (fId && !fId.disabled) fId.value = hasilKode;
+                            const fNama = document.getElementById('fNamaBarang');
+                            if (fNama) fNama.focus();
+                            return;
+                        }
+
+                        // Mode kasir: auto masukkan ke keranjang jika barcode cocok
+                        if (prosesAutoBarcode(hasilKode, 'kamera')) {
+                            const modalHpEl = document.getElementById('modalCariBarangHp');
+                            const instHp = bootstrap.Modal.getInstance(modalHpEl);
+                            if (instHp) instHp.hide();
+                            return;
+                        }
+
+                        // Jika kode belum terdaftar di Master Barang, isi ke kotak pencarian
+                        bunyiBeepBarcode(false);
                         document.getElementById('txtCari').value = hasilKode;
                         const inputPopup = document.getElementById('txtCariPopupHp');
                         if (inputPopup) inputPopup.value = hasilKode;
                         filterKatalog();
-                        tutupScannerKamera();
                         if (window.innerWidth < 992) {
                             bukaPopupCariBarangHp();
                         } else {
@@ -1571,7 +1729,8 @@
         });
     }
 
-    function bukaScannerKamera() {
+    function bukaScannerKamera(target = 'kasir') {
+        targetScannerKamera = target;
         const modalEl = document.getElementById('modalScannerKamera');
         bootstrap.Modal.getOrCreateInstance(modalEl).show();
     }
@@ -1932,10 +2091,8 @@
         if (!targetBrg) return false;
 
         const idxKeranjang = tambahKeKeranjang(targetBrg.id_barang);
-        document.getElementById('txtCari').value = '';
-        const inlineEl = document.getElementById('txtCariInlineBarang');
-        if (inlineEl) inlineEl.value = '';
-        filterKatalog();
+        if (exact) bunyiBeepBarcode(true);
+        bersihkanSemuaInputCariBarcode();
         fokusKeQtyKeranjang(idxKeranjang, 40);
         return true;
     }
@@ -1964,13 +2121,17 @@
         } else if (e.key === 'Enter') {
             e.preventDefault();
             e.stopPropagation();
+            clearTimeout(timerAutoBarcodeInput);
+            const val = e.target.value.trim();
+            if (val && prosesAutoBarcode(val, 'utama')) {
+                return;
+            }
             pilihBarangAktifKatalog();
         } else if (e.key === 'Escape') {
             e.preventDefault();
             e.stopPropagation();
             if (e.target.value.trim() !== '') {
-                e.target.value = '';
-                filterKatalog();
+                bersihkanSemuaInputCariBarcode();
             } else {
                 e.target.blur();
             }
@@ -2039,6 +2200,42 @@
         const activeEl = document.activeElement;
         const tag = (activeEl && activeEl.tagName) ? activeEl.tagName.toLowerCase() : '';
         const sedangMengetik = (tag === 'input' || tag === 'select' || tag === 'textarea');
+
+        // GLOBAL AUTO-CAPTURE BARCODE SCANNER (jika scanner menembak saat fokus tidak di input teks)
+        if (!sedangMengetik) {
+            const sekarang = performance.now();
+            if (e.key === 'Enter' && bufferScanGlobal.length >= 4 && (sekarang - waktuScanGlobalTerakhir) < 120) {
+                e.preventDefault();
+                e.stopPropagation();
+                const kodeScanned = bufferScanGlobal;
+                bufferScanGlobal = '';
+                clearTimeout(timerResetBufferGlobal);
+                if (!prosesAutoBarcode(kodeScanned, 'global')) {
+                    document.getElementById('txtCari').value = kodeScanned;
+                    const inlineEl = document.getElementById('txtCariInlineBarang');
+                    if (inlineEl) inlineEl.value = kodeScanned;
+                    filterKatalog();
+                    fokusKeKolomPencarian(10);
+                }
+                return;
+            }
+            if (e.key && e.key.length === 1) {
+                if ((sekarang - waktuScanGlobalTerakhir) > 90) {
+                    bufferScanGlobal = '';
+                }
+                bufferScanGlobal += e.key;
+                waktuScanGlobalTerakhir = sekarang;
+                clearTimeout(timerResetBufferGlobal);
+                timerResetBufferGlobal = setTimeout(() => {
+                    bufferScanGlobal = '';
+                }, 140);
+                if (bufferScanGlobal.length >= 4) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    return;
+                }
+            }
+        }
 
         if (!sedangMengetik) {
             if (e.key === 'Delete' || e.key === 'Backspace') {
@@ -2697,8 +2894,7 @@
         document.getElementById('txtDiskonRp').value = '';
         document.getElementById('txtBayar').value = '';
         document.getElementById('txtPelanggan').value = '';
-        const inlineEl = document.getElementById('txtCariInlineBarang');
-        if (inlineEl) inlineEl.value = '';
+        bersihkanSemuaInputCariBarcode();
         renderKeranjang();
     }
 
@@ -2901,8 +3097,17 @@ KEMBALI : Rp${FORMAT_IDR.format(kembali)}</pre>
             bukaMasterBarangDenganPin();
             return;
         }
+        const isEdit = document.getElementById('isEditBarang').value === '1';
+        let idBarangVal = document.getElementById('fIdBarang').value.trim();
+
+        // Auto-generate kode barcode jika dikosongkan saat tambah barang baru
+        if (!isEdit && !idBarangVal) {
+            idBarangVal = generateKodeBarcodeOtomatis();
+            document.getElementById('fIdBarang').value = idBarangVal;
+        }
+
         const barang = {
-            id_barang: document.getElementById('fIdBarang').value.trim(),
+            id_barang: idBarangVal,
             nama_barang: document.getElementById('fNamaBarang').value.trim(),
             kategori: document.getElementById('fKategori').value.trim() || 'LAINNYA',
             satuan_beli: document.getElementById('fSatBeli').value.trim() || 'DUS',
@@ -2926,12 +3131,11 @@ KEMBALI : Rp${FORMAT_IDR.format(kembali)}</pre>
             harga_cabang_3: Number(document.getElementById('fHCabang3').value) || 0
         };
 
-        if (!barang.id_barang || !barang.nama_barang) {
-            alert('Kode/Barcode dan Nama Barang wajib diisi!');
+        if (!barang.nama_barang) {
+            alert('Nama Barang wajib diisi!');
             return;
         }
 
-        const isEdit = document.getElementById('isEditBarang').value === '1';
         fetch(WEB_APP_URL, {
             method: 'POST',
             body: JSON.stringify({
