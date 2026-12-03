@@ -110,6 +110,10 @@
         }
         .cart-row-active {
             background-color: #fef9c3 !important;
+            outline: 2px solid #eab308;
+        }
+        .panel-kolom-fokus {
+            box-shadow: 0 0 0 2px #2563eb !important;
         }
 
         #modalPinMaster {
@@ -253,7 +257,7 @@
 
             <!-- KIRI (PC/LAYAR BESAR): MODE JUAL, PENCARIAN & KATALOG BARANG -->
             <div class="col-lg-5 d-none d-lg-block">
-                <div class="card border-0 shadow-sm">
+                <div class="card border-0 shadow-sm panel-kolom-fokus" id="cardPanelKatalog" onclick="setFokusKolomNavigasi('katalog')">
                     <div class="card-header bg-white py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
                         <div class="btn-group btn-group-mode-hp" role="group">
                             <button type="button" class="btn btn-primary btn-sm mode-btn active" id="btn-Eceran" onclick="setModeJual('Eceran')">JUAL ECERAN [E]</button>
@@ -270,7 +274,7 @@
                                     <button type="button" class="btn btn-outline-secondary bg-white" id="btnScanBarcode" onclick="bukaScannerKamera()" title="Scan Barcode Kamera">
                                         <i class="fa-solid fa-barcode"></i>
                                     </button>
-                                    <input type="text" id="txtCari" class="form-control" placeholder="Ketik/scan barang, panah ↑/↓ pilih, ENTER ke Qty..." oninput="jadwalFilterKatalog()" onkeydown="handleKeyCari(event)">
+                                    <input type="text" id="txtCari" class="form-control" placeholder="Ketik/scan barang, panah ↑/↓ pilih, ENTER ke Qty..." onfocus="setFokusKolomNavigasi('katalog')" oninput="jadwalFilterKatalog()" onkeydown="handleKeyCari(event)">
                                 </div>
                             </div>
                             <div class="col-md-4">
@@ -300,8 +304,8 @@
                         <div class="d-flex flex-wrap gap-2 mt-2" style="font-size: 11px; color: #475569;">
                             <span><b>F2</b> Cari</span>
                             <span><b>P</b> Pelanggan</span>
-                            <span><b>↑/↓</b> Pilih Barang</span>
-                            <span><b>←/→</b> Pindah Kolom / Mode</span>
+                            <span><b>↑/↓</b> Pilih Baris</span>
+                            <span><b>←/→</b> Pindah Kolom Barang/Belanja</span>
                             <span><b>H</b> Harga Satuan</span>
                             <span><b>Del / Alt+Del</b> Hapus Item</span>
                             <span><b>E/G/C</b> Mode</span>
@@ -316,7 +320,7 @@
 
             <!-- KANAN (7 KOLOM DI PC / FULL DI HP): FAKTUR, ITEM DADAKAN, KERANJANG & PEMBAYARAN -->
             <div class="col-12 col-lg-7">
-                <div class="card border-0 shadow-sm">
+                <div class="card border-0 shadow-sm" id="cardPanelKeranjang" onclick="setFokusKolomNavigasi('keranjang')">
                     <div class="card-body p-2">
                         <!-- TOMBOL CARI BARANG KHUSUS HP (MEMBUKA POPUP) -->
                         <div class="d-lg-none mb-2">
@@ -379,7 +383,7 @@
                         </div>
 
                         <!-- TABEL KERANJANG (TINGKAT HARGA SEJAJAR SETELAH NAMA BARANG DENGAN NAMA SATUAN SHEET) -->
-                        <div class="table-responsive cart-scroll border rounded mb-2">
+                        <div class="table-responsive cart-scroll border rounded mb-2" id="wrapCartScroll">
                             <table class="table table-sm table-striped align-middle mb-0">
                                 <thead class="table-dark sticky-top">
                                     <tr>
@@ -400,7 +404,7 @@
                                         <td colspan="7" class="p-1 bg-warning-subtle">
                                             <div class="input-group input-group-sm">
                                                 <span class="input-group-text bg-warning fw-bold text-dark"><i class="fa-solid fa-keyboard me-1"></i> Cari Barang [Enter]</span>
-                                                <input type="text" id="txtCariInlineBarang" class="form-control fw-bold" placeholder="Ketik nama atau kode barang di sini lalu tekan ENTER (contoh: KAPAL / MERA), ESC batal..." oninput="sinkronDariInlineKeUtama()" onkeydown="handleKeyInlineBarang(event)">
+                                                <input type="text" id="txtCariInlineBarang" class="form-control fw-bold" placeholder="Ketik nama atau kode barang di sini lalu tekan ENTER (contoh: KAPAL / MERA), ESC batal..." onfocus="setFokusKolomNavigasi('keranjang')" oninput="sinkronDariInlineKeUtama()" onkeydown="handleKeyInlineBarang(event)">
                                                 <button type="button" class="btn btn-dark" onclick="bukaPopupPilihBarangSid(document.getElementById('txtCariInlineBarang').value)"><i class="fa-solid fa-list"></i> Pilih</button>
                                             </div>
                                         </td>
@@ -864,8 +868,8 @@
     let transaksiTertunda = [];
     let katalogTampil = [];
     let idxKatalogAktif = 0;
+    let fokusKolomNavigasi = 'katalog'; // 'katalog' (daftar barang) | 'keranjang' (daftar belanjaan)
     let modeJual = 'Eceran';
-    const URUTAN_MODE = ['Eceran', 'Grosiran', 'Cabang'];
     let notaTerakhirData = null;
     let masterBarangTerbuka = false;
     let aksiPinPending = null;
@@ -915,6 +919,7 @@
         buatNoFaktur();
         loadBarang();
         pasangEventScannerKamera();
+        setFokusKolomNavigasi('katalog');
     };
 
     function pilihPrinterBluetooth() {
@@ -944,12 +949,81 @@
         }, 1000);
     }
 
+    function setFokusKolomNavigasi(kolom) {
+        fokusKolomNavigasi = (kolom === 'keranjang') ? 'keranjang' : 'katalog';
+        const cardKat = document.getElementById('cardPanelKatalog');
+        const cardKer = document.getElementById('cardPanelKeranjang');
+        if (cardKat) cardKat.classList.toggle('panel-kolom-fokus', fokusKolomNavigasi === 'katalog');
+        if (cardKer) cardKer.classList.toggle('panel-kolom-fokus', fokusKolomNavigasi === 'keranjang');
+    }
+
+    function pindahKolomKatalogKeranjang(arah) {
+        if (arah === 'keranjang') {
+            setFokusKolomNavigasi('keranjang');
+            if (document.activeElement && typeof document.activeElement.blur === 'function') {
+                document.activeElement.blur();
+            }
+            if (keranjang.length > 0) {
+                const targetIdx = getTargetIdxKeranjang();
+                setKeranjangAktif(targetIdx);
+                sorotBarisKeranjang();
+            } else {
+                const inlineEl = document.getElementById('txtCariInlineBarang');
+                if (inlineEl && inlineEl.offsetParent !== null) {
+                    fokusKeInput('txtCariInlineBarang', true);
+                }
+            }
+        } else {
+            setFokusKolomNavigasi('katalog');
+            if (document.activeElement && typeof document.activeElement.blur === 'function') {
+                document.activeElement.blur();
+            }
+            sorotBarisKatalog();
+        }
+    }
+
+    function sorotBarisKeranjang() {
+        const container = document.getElementById('wrapCartScroll');
+        const rows = document.querySelectorAll('#tbodyKeranjang tr');
+        rows.forEach((tr, i) => {
+            const aktif = (i === idxKeranjangAktif);
+            tr.classList.toggle('cart-row-active', aktif);
+            if (aktif && container) {
+                const trTop = tr.offsetTop;
+                const trBottom = trTop + tr.offsetHeight;
+                const viewTop = container.scrollTop + 32;
+                const viewBottom = container.scrollTop + container.clientHeight;
+                if (trTop < viewTop) {
+                    container.scrollTop = Math.max(0, trTop - 36);
+                } else if (trBottom > viewBottom) {
+                    container.scrollTop = trBottom - container.clientHeight + 6;
+                }
+            }
+        });
+    }
+
+    function pindahSorotanKeranjang(delta) {
+        if (!keranjang.length) return;
+        if (idxKeranjangAktif < 0 || idxKeranjangAktif >= keranjang.length) {
+            idxKeranjangAktif = 0;
+        } else {
+            const nextIdx = idxKeranjangAktif + delta;
+            if (nextIdx < 0) {
+                idxKeranjangAktif = 0;
+            } else if (nextIdx >= keranjang.length) {
+                idxKeranjangAktif = keranjang.length - 1;
+            } else {
+                idxKeranjangAktif = nextIdx;
+            }
+        }
+        sorotBarisKeranjang();
+    }
+
     function setKeranjangAktif(idx) {
         if (idx < 0 || idx >= keranjang.length) return;
         idxKeranjangAktif = idx;
-        document.querySelectorAll('#tbodyKeranjang tr').forEach((tr, i) => {
-            tr.classList.toggle('cart-row-active', i === idxKeranjangAktif);
-        });
+        setFokusKolomNavigasi('keranjang');
+        sorotBarisKeranjang();
     }
 
     function getTargetIdxKeranjang() {
@@ -961,6 +1035,7 @@
     function fokusKeQtyKeranjang(idxKeranjang, delayMs = 40) {
         if (idxKeranjang < 0) return;
         idxKeranjangAktif = idxKeranjang;
+        setFokusKolomNavigasi('keranjang');
         setTimeout(() => {
             setKeranjangAktif(idxKeranjang);
             const qtyInput = document.getElementById('qtyKeranjang_' + idxKeranjang);
@@ -975,6 +1050,7 @@
         const target = (typeof idxKeranjang === 'number' && idxKeranjang >= 0) ? idxKeranjang : getTargetIdxKeranjang();
         if (target < 0) return;
         idxKeranjangAktif = target;
+        setFokusKolomNavigasi('keranjang');
         setTimeout(() => {
             setKeranjangAktif(target);
             const hargaInput = document.getElementById('hargaKeranjang_' + target);
@@ -988,6 +1064,7 @@
     function fokusKeKolomKeranjang(idx, kolom) {
         if (idx < 0 || idx >= keranjang.length) return;
         idxKeranjangAktif = idx;
+        setFokusKolomNavigasi('keranjang');
         setKeranjangAktif(idx);
         const idMap = {
             satuan: 'satuanKeranjang_' + idx,
@@ -1002,6 +1079,22 @@
         }
     }
 
+    function fokusKeKolomPencarian(delayMs = 15) {
+        setTimeout(() => {
+            const inlineEl = document.getElementById('txtCariInlineBarang');
+            const utamaEl = document.getElementById('txtCari');
+            if (inlineEl && inlineEl.offsetParent !== null) {
+                setFokusKolomNavigasi('keranjang');
+                inlineEl.focus();
+                inlineEl.select();
+            } else if (utamaEl && utamaEl.offsetParent !== null) {
+                setFokusKolomNavigasi('katalog');
+                utamaEl.focus();
+                utamaEl.select();
+            }
+        }, delayMs);
+    }
+
     function handleKeySelKeranjang(e, idx, kolom) {
         if (e.altKey && (e.key === 'Delete' || e.key === 'Backspace')) {
             e.preventDefault();
@@ -1012,6 +1105,22 @@
 
         const urutanKolom = ['satuan', 'qty', 'harga', 'diskon'];
         const pos = urutanKolom.indexOf(kolom);
+
+        if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            e.stopPropagation();
+            if (idx > 0) {
+                fokusKeKolomKeranjang(idx - 1, kolom);
+            }
+            return;
+        } else if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            e.stopPropagation();
+            if (idx < keranjang.length - 1) {
+                fokusKeKolomKeranjang(idx + 1, kolom);
+            }
+            return;
+        }
 
         if (e.key === 'ArrowRight' && pos !== -1) {
             e.preventDefault();
@@ -1045,22 +1154,22 @@
                     return;
                 }
             }
+            if (window.innerWidth >= 992) {
+                pindahKolomKatalogKeranjang('katalog');
+            }
         } else if (e.key === 'Enter') {
             e.preventDefault();
             e.stopPropagation();
             if (kolom === 'qty') {
                 ubahQty(idx, e.target.value);
+                fokusKeKolomPencarian(25);
+                return;
             } else if (kolom === 'harga') {
                 ubahHargaItem(idx, e.target.value);
             } else if (kolom === 'diskon') {
                 ubahDiskonBaris(idx, e.target.value);
             }
-            const inlineEl = document.getElementById('txtCariInlineBarang');
-            if (inlineEl && inlineEl.offsetParent !== null) {
-                fokusKeInput('txtCariInlineBarang', true);
-            } else {
-                e.target.blur();
-            }
+            fokusKeKolomPencarian(25);
         }
     }
 
@@ -1068,12 +1177,7 @@
         if (e.key === 'Enter') {
             e.preventDefault();
             e.stopPropagation();
-            const inlineEl = document.getElementById('txtCariInlineBarang');
-            if (inlineEl && inlineEl.offsetParent !== null) {
-                fokusKeInput('txtCariInlineBarang', true);
-            } else {
-                e.target.blur();
-            }
+            fokusKeKolomPencarian(15);
         } else if (e.key === 'Escape') {
             e.preventDefault();
             e.stopPropagation();
@@ -1096,6 +1200,17 @@
             e.preventDefault();
             e.stopPropagation();
             bukaPopupPilihBarangSid(val);
+        } else if (e.key === 'ArrowLeft' && val === '' && window.innerWidth >= 992) {
+            e.preventDefault();
+            e.stopPropagation();
+            pindahKolomKatalogKeranjang('katalog');
+        } else if (e.key === 'ArrowUp' && val === '' && keranjang.length > 0) {
+            e.preventDefault();
+            e.stopPropagation();
+            e.target.blur();
+            setFokusKolomNavigasi('keranjang');
+            idxKeranjangAktif = keranjang.length - 1;
+            sorotBarisKeranjang();
         } else if (e.key === 'Escape') {
             e.preventDefault();
             e.stopPropagation();
@@ -1194,7 +1309,7 @@
             const modalEl = document.getElementById('modalSilahkanPilihBarang');
             const inst = bootstrap.Modal.getInstance(modalEl);
             if (inst) inst.hide();
-            fokusKeInput('txtCariInlineBarang', true);
+            fokusKeKolomPencarian(15);
         }
     }
 
@@ -1500,7 +1615,7 @@
         resetKeranjang();
         buatNoFaktur();
         renderTransaksiTertunda();
-        if (window.innerWidth >= 992) fokusKeInput('txtCariInlineBarang', true);
+        fokusKeKolomPencarian(15);
     }
 
     function lanjutkanTransaksiTertunda(idHold) {
@@ -1542,7 +1657,7 @@
         idxKeranjangAktif = keranjang.length ? keranjang.length - 1 : -1;
         renderKeranjang();
         renderTransaksiTertunda();
-        if (window.innerWidth >= 992) fokusKeInput('txtCariInlineBarang', true);
+        fokusKeKolomPencarian(15);
     }
 
     function hapusTransaksiTertunda(idHold) {
@@ -1762,13 +1877,6 @@
         });
     }
 
-    function pindahModeJualArah(delta) {
-        const idxNow = URUTAN_MODE.indexOf(modeJual);
-        const baseIdx = idxNow === -1 ? 0 : idxNow;
-        const nextIdx = (baseIdx + delta + URUTAN_MODE.length) % URUTAN_MODE.length;
-        setModeJual(URUTAN_MODE[nextIdx]);
-    }
-
     function pindahSorotanKatalog(delta) {
         if (!katalogTampil.length) return;
         const nextIdx = idxKatalogAktif + delta;
@@ -1808,15 +1916,22 @@
         if (e.key === 'ArrowDown') {
             e.preventDefault();
             e.stopPropagation();
+            setFokusKolomNavigasi('katalog');
             pindahSorotanKatalog(1);
         } else if (e.key === 'ArrowUp') {
             e.preventDefault();
             e.stopPropagation();
+            setFokusKolomNavigasi('katalog');
             pindahSorotanKatalog(-1);
+        } else if (e.key === 'ArrowRight' && e.target.value.trim() === '' && window.innerWidth >= 992) {
+            e.preventDefault();
+            e.stopPropagation();
+            pindahKolomKatalogKeranjang('keranjang');
         } else if (e.key === 'Tab') {
             e.preventDefault();
             e.stopPropagation();
             e.target.blur();
+            setFokusKolomNavigasi('katalog');
             sorotBarisKatalog();
         } else if (e.key === 'Enter') {
             e.preventDefault();
@@ -1862,7 +1977,6 @@
             }
         }
 
-        // Shortcut Alt+Delete / Alt+Backspace: hapus barang aktif/terakhir di daftar belanja kapan saja
         if (e.altKey && (e.key === 'Delete' || e.key === 'Backspace')) {
             if (!document.querySelector('.modal.show') && keranjang.length > 0) {
                 e.preventDefault();
@@ -1906,29 +2020,45 @@
                 }
                 return;
             }
+            if (e.key === 'ArrowRight' && window.innerWidth >= 992) {
+                e.preventDefault();
+                pindahKolomKatalogKeranjang('keranjang');
+                return;
+            }
+            if (e.key === 'ArrowLeft' && window.innerWidth >= 992) {
+                e.preventDefault();
+                pindahKolomKatalogKeranjang('katalog');
+                return;
+            }
             if (e.key === 'ArrowDown') {
                 e.preventDefault();
-                pindahSorotanKatalog(1);
+                if (fokusKolomNavigasi === 'keranjang') {
+                    pindahSorotanKeranjang(1);
+                } else {
+                    pindahSorotanKatalog(1);
+                }
                 return;
             }
             if (e.key === 'ArrowUp') {
                 e.preventDefault();
-                pindahSorotanKatalog(-1);
-                return;
-            }
-            if (e.key === 'ArrowRight') {
-                e.preventDefault();
-                pindahModeJualArah(1);
-                return;
-            }
-            if (e.key === 'ArrowLeft') {
-                e.preventDefault();
-                pindahModeJualArah(-1);
+                if (fokusKolomNavigasi === 'keranjang') {
+                    pindahSorotanKeranjang(-1);
+                } else {
+                    pindahSorotanKatalog(-1);
+                }
                 return;
             }
             if (e.key === 'Enter') {
                 e.preventDefault();
-                pilihBarangAktifKatalog();
+                if (fokusKolomNavigasi === 'keranjang') {
+                    if (keranjang.length > 0) {
+                        fokusKeQtyKeranjang(getTargetIdxKeranjang(), 10);
+                    } else {
+                        fokusKeKolomPencarian(10);
+                    }
+                } else {
+                    pilihBarangAktifKatalog();
+                }
                 return;
             }
         }
@@ -2023,7 +2153,6 @@
         sorotBarisKatalog();
     }
 
-    // Mengambil harga, pengali stok, dan label satuan asli dari Sheet berdasarkan tingkat ('Satuan' | 'Dus' | 'Paket')
     function ambilInfoHargaDanPotong(brg, mode = modeJual, tingkat = 'Satuan') {
         const eceran1 = Number(brg.harga_eceran) || 0;
         const grosir1 = Number(brg.harga_grosir) || eceran1;
@@ -2244,7 +2373,7 @@
             const labelStok = stok <= 0 ? '0 (Kosong)' : formatQtyTampil(stok);
             const aktifCls = (i === idxKatalogAktif) ? ' active-row' : '';
             rowsHtml[i] =
-                `<tr class="item-row${aktifCls}" onclick="idxKatalogAktif=${i}; sorotBarisKatalog(); fokusKeQtyKeranjang(tambahKeKeranjang('${b.id_barang}'), 30)">` +
+                `<tr class="item-row${aktifCls}" onclick="setFokusKolomNavigasi('katalog'); idxKatalogAktif=${i}; sorotBarisKatalog(); fokusKeQtyKeranjang(tambahKeKeranjang('${b.id_barang}'), 30)">` +
                     `<td class="font-monospace small">${b.id_barang}</td>` +
                     `<td class="fw-bold">${b.nama_barang}</td>` +
                     `<td class="col-kat-hp"><span class="badge bg-light text-dark border">${b.kategori || '-'}</span></td>` +
@@ -2389,7 +2518,7 @@
         qtyEl.value = '1';
         hargaEl.value = '';
         renderKeranjang();
-        if (window.innerWidth >= 992) fokusKeInput('txtCariInlineBarang', true);
+        fokusKeKolomPencarian(15);
     }
 
     function hitungSubtotalKeranjang() {
@@ -2531,9 +2660,7 @@
             idxKeranjangAktif = keranjang.length - 1;
         }
         renderKeranjang();
-        if (window.innerWidth >= 992) {
-            fokusKeInput('txtCariInlineBarang', true);
-        }
+        fokusKeKolomPencarian(15);
     }
 
     function resetKeranjang() {
@@ -2614,7 +2741,7 @@
                 resetKeranjang();
                 buatNoFaktur();
                 loadBarang();
-                if (window.innerWidth >= 992) fokusKeInput('txtCariInlineBarang', true);
+                fokusKeKolomPencarian(25);
             } else {
                 alert('Gagal: ' + res.message);
                 setStatus('<i class="fa-solid fa-triangle-exclamation me-1"></i> Error', 'danger');
