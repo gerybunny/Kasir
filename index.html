@@ -304,7 +304,7 @@
                         <div class="d-flex flex-wrap gap-2 mt-2" style="font-size: 11px; color: #475569;">
                             <span><b>F2</b> Cari</span>
                             <span><b>P</b> Pelanggan</span>
-                            <span><b>↑/↓</b> Pilih Baris</span>
+                            <span><b>↑/↓</b> Pilih Baris / Ubah Satuan & Nilai</span>
                             <span><b>←/→</b> Pindah Kolom Barang/Belanja</span>
                             <span><b>H</b> Harga Satuan</span>
                             <span><b>Del / Alt+Del</b> Hapus Item</span>
@@ -1106,17 +1106,45 @@
         const urutanKolom = ['satuan', 'qty', 'harga', 'diskon'];
         const pos = urutanKolom.indexOf(kolom);
 
-        if (e.key === 'ArrowUp') {
-            e.preventDefault();
-            e.stopPropagation();
-            if (idx > 0) {
-                fokusKeKolomKeranjang(idx - 1, kolom);
+        if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+            const arah = (e.key === 'ArrowUp') ? -1 : 1;
+
+            // 1. Kolom SATUAN: gunakan panah atas/bawah untuk ganti opsi dropdown satuan
+            if (kolom === 'satuan' && e.target && e.target.tagName === 'SELECT') {
+                const selectEl = e.target;
+                const nextOptIdx = selectEl.selectedIndex + arah;
+                if (nextOptIdx >= 0 && nextOptIdx < selectEl.options.length) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    selectEl.selectedIndex = nextOptIdx;
+                    ubahTingkatItemKeranjang(idx, selectEl.value);
+                    return;
+                }
             }
-            return;
-        } else if (e.key === 'ArrowDown') {
+
+            // 2. Kolom HRG [H] dan DSC.Rp: gunakan panah atas/bawah untuk naik/turunkan nilai nominal
+            if (kolom === 'harga' || kolom === 'diskon') {
+                e.preventDefault();
+                e.stopPropagation();
+                const step = e.shiftKey ? 500 : 100;
+                const nilaiSekarang = Math.max(0, Number(e.target.value) || 0);
+                const nilaiBaru = Math.max(0, nilaiSekarang + (arah === -1 ? step : -step));
+                e.target.value = nilaiBaru;
+                if (kolom === 'harga') {
+                    ubahHargaItem(idx, nilaiBaru);
+                } else {
+                    ubahDiskonBaris(idx, nilaiBaru);
+                }
+                fokusKeKolomKeranjang(idx, kolom);
+                return;
+            }
+
+            // 3. Kolom QTY (atau ujung opsi satuan): pindah baris atas/bawah
             e.preventDefault();
             e.stopPropagation();
-            if (idx < keranjang.length - 1) {
+            if (arah === -1 && idx > 0) {
+                fokusKeKolomKeranjang(idx - 1, kolom);
+            } else if (arah === 1 && idx < keranjang.length - 1) {
                 fokusKeKolomKeranjang(idx + 1, kolom);
             }
             return;
