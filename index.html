@@ -307,6 +307,7 @@
                             <span><b>↑/↓</b> Pilih Baris / Ubah Satuan & Nilai</span>
                             <span><b>←/→</b> Pindah Kolom Barang/Belanja</span>
                             <span><b>H</b> Harga Satuan</span>
+                            <span><b>+</b> Item Custom / Tambah</span>
                             <span><b>Del / Alt+Del</b> Hapus Item</span>
                             <span><b>E/G/C</b> Mode</span>
                             <span><b>T</b> Tunda</span>
@@ -356,19 +357,19 @@
 
                         <!-- INPUT BARANG & HARGA DADAKAN / CUSTOM -->
                         <div class="bg-info-subtle border border-info rounded p-2 mb-2">
-                            <div class="small fw-bold text-dark mb-1"><i class="fa-solid fa-bolt me-1 text-primary"></i> Item Custom [K]</div>
+                            <div class="small fw-bold text-dark mb-1"><i class="fa-solid fa-bolt me-1 text-primary"></i> Item Custom [K / +]</div>
                             <div class="row g-1 align-items-center">
                                 <div class="col-5">
-                                    <input type="text" id="txtDadakanNama" class="form-control form-control-sm" placeholder="Nama item..." onkeydown="if(event.key==='ArrowRight'){event.preventDefault();fokusKeInput('txtDadakanQty',true);}">
+                                    <input type="text" id="txtDadakanNama" class="form-control form-control-sm" placeholder="Nama item..." onkeydown="handleKeyDadakan(event, 'nama')">
                                 </div>
                                 <div class="col-2">
-                                    <input type="text" inputmode="decimal" id="txtDadakanQty" class="form-control form-control-sm text-center px-1" value="1" placeholder="Qty" onkeydown="if(event.key==='ArrowLeft'){event.preventDefault();fokusKeInput('txtDadakanNama',true);}else if(event.key==='ArrowRight'){event.preventDefault();fokusKeInput('txtDadakanHarga',true);}">
+                                    <input type="text" inputmode="decimal" id="txtDadakanQty" class="form-control form-control-sm text-center px-1" value="1" placeholder="Qty" onkeydown="handleKeyDadakan(event, 'qty')">
                                 </div>
                                 <div class="col-3">
-                                    <input type="number" min="0" id="txtDadakanHarga" class="form-control form-control-sm px-1" placeholder="Harga Rp" onkeydown="if(event.key==='ArrowLeft'){event.preventDefault();fokusKeInput('txtDadakanQty',true);}else if(event.key==='Enter'){event.preventDefault();tambahItemDadakan();}">
+                                    <input type="number" min="0" id="txtDadakanHarga" class="form-control form-control-sm px-1" placeholder="Harga Rp" onkeydown="handleKeyDadakan(event, 'harga')">
                                 </div>
                                 <div class="col-2 d-grid">
-                                    <button type="button" class="btn btn-primary btn-sm fw-bold px-1" onclick="tambahItemDadakan()" title="Tambah Item Dadakan"><i class="fa-solid fa-plus"></i></button>
+                                    <button type="button" class="btn btn-primary btn-sm fw-bold px-1" onclick="tambahItemDadakan()" title="Tambah Item Dadakan [+]"><i class="fa-solid fa-plus"></i></button>
                                 </div>
                             </div>
                         </div>
@@ -912,6 +913,39 @@
     let waktuScanGlobalTerakhir = 0;
     let timerResetBufferGlobal = null;
 
+    function isTombolPlus(e) {
+        return e.key === '+' || e.code === 'NumpadAdd' || (e.key === '=' && e.shiftKey);
+    }
+
+    function handleKeyDadakan(e, field) {
+        if (isTombolPlus(e)) {
+            e.preventDefault();
+            e.stopPropagation();
+            tambahItemDadakan();
+            return;
+        }
+        if (field === 'nama' && e.key === 'ArrowRight') {
+            e.preventDefault();
+            fokusKeInput('txtDadakanQty', true);
+        } else if (field === 'qty') {
+            if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                fokusKeInput('txtDadakanNama', true);
+            } else if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                fokusKeInput('txtDadakanHarga', true);
+            }
+        } else if (field === 'harga') {
+            if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                fokusKeInput('txtDadakanQty', true);
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                tambahItemDadakan();
+            }
+        }
+    }
+
     function bunyiBeepBarcode(sukses = true) {
         try {
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -1032,7 +1066,6 @@
 
         clearTimeout(timerAutoBarcodeInput);
         const trimmed = val.trim();
-        // Jika input berasal dari tembakan barcode scanner cepat (>= 4 karakter & jeda antar karakter < 65ms)
         if (trimmed.length >= 4 && jumlahKetikanCepat >= 3) {
             timerAutoBarcodeInput = setTimeout(() => {
                 prosesAutoBarcode(trimmed, sumber);
@@ -1353,7 +1386,6 @@
         }
     }
 
-    // --- ALUR KETIK / SCAN DI KOLOM NAMA BARANG + POPUP "SILAHKAN PILIH BARANG" ---
     function sinkronDariInlineKeUtama() {
         const inlineEl = document.getElementById('txtCariInlineBarang');
         const utamaEl = document.getElementById('txtCari');
@@ -1488,7 +1520,6 @@
         if (!brg) return;
 
         const idxKeranjang = tambahKeKeranjang(brg.id_barang);
-
         bersihkanSemuaInputCariBarcode();
 
         const modalEl = document.getElementById('modalSilahkanPilihBarang');
@@ -1693,7 +1724,6 @@
                             return;
                         }
 
-                        // Mode kasir: auto masukkan ke keranjang jika barcode cocok
                         if (prosesAutoBarcode(hasilKode, 'kamera')) {
                             const modalHpEl = document.getElementById('modalCariBarangHp');
                             const instHp = bootstrap.Modal.getInstance(modalHpEl);
@@ -1701,7 +1731,6 @@
                             return;
                         }
 
-                        // Jika kode belum terdaftar di Master Barang, isi ke kotak pencarian
                         bunyiBeepBarcode(false);
                         document.getElementById('txtCari').value = hasilKode;
                         const inputPopup = document.getElementById('txtCariPopupHp');
@@ -2219,7 +2248,7 @@
                 }
                 return;
             }
-            if (e.key && e.key.length === 1) {
+            if (e.key && e.key.length === 1 && !isTombolPlus(e)) {
                 if ((sekarang - waktuScanGlobalTerakhir) > 90) {
                     bufferScanGlobal = '';
                 }
@@ -2238,6 +2267,12 @@
         }
 
         if (!sedangMengetik) {
+            if (isTombolPlus(e)) {
+                e.preventDefault();
+                e.stopPropagation();
+                fokusKeInput('txtDadakanNama', true);
+                return;
+            }
             if (e.key === 'Delete' || e.key === 'Backspace') {
                 if (keranjang.length > 0) {
                     e.preventDefault();
@@ -3100,7 +3135,6 @@ KEMBALI : Rp${FORMAT_IDR.format(kembali)}</pre>
         const isEdit = document.getElementById('isEditBarang').value === '1';
         let idBarangVal = document.getElementById('fIdBarang').value.trim();
 
-        // Auto-generate kode barcode jika dikosongkan saat tambah barang baru
         if (!isEdit && !idBarangVal) {
             idBarangVal = generateKodeBarcodeOtomatis();
             document.getElementById('fIdBarang').value = idBarangVal;
