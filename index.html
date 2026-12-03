@@ -1116,13 +1116,17 @@
         }
 
         const areaStruk = document.getElementById('areaStruk');
-        areaStruk.style.display = 'block';
         areaStruk.innerHTML = isHtml ? kontenStruk : `<pre class="struk-left">${kontenStruk}</pre>`;
-        window.print();
+        areaStruk.style.display = 'block';
 
-        setTimeout(() => {
+        window.onafterprint = function() {
             areaStruk.style.display = 'none';
-        }, 1000);
+            window.onafterprint = null;
+        };
+
+        requestAnimationFrame(() => {
+            window.print();
+        });
     }
 
     function setFokusKolomNavigasi(kolom) {
@@ -2981,33 +2985,39 @@
             kasir: 'AMAN'
         };
 
+        const itemsKirim = JSON.parse(JSON.stringify(keranjang));
+        notaTerakhirData = { trx, items: itemsKirim };
+
+        // 1. LANGSUNG CETAK DETIK ITU JUGA (tanpa menunggu server & tanpa alert)
+        cetakNota(notaTerakhirData);
+
+        // 2. Langsung reset kasir agar siap melayani pembeli berikutnya
+        resetKeranjang();
+        buatNoFaktur();
+        fokusKeKolomPencarian(25);
         setStatus('<i class="fa-solid fa-spinner fa-spin me-1"></i> Menyimpan...', 'warning');
 
+        // 3. Simpan ke Google Sheets di latar belakang
         fetch(WEB_APP_URL, {
             method: 'POST',
             body: JSON.stringify({
                 action: 'simpanTransaksi',
                 transaksi: trx,
-                items: keranjang
+                items: itemsKirim
             })
         })
         .then(res => res.json())
         .then(res => {
             if (res.status === 'success') {
-                notaTerakhirData = { trx, items: [...keranjang] };
-                cetakNota(notaTerakhirData);
-                alert(res.message);
-                resetKeranjang();
-                buatNoFaktur();
+                setStatus('<i class="fa-solid fa-circle-check me-1"></i> Tersimpan', 'success');
                 loadBarang();
-                fokusKeKolomPencarian(25);
             } else {
-                alert('Gagal: ' + res.message);
+                alert('Catatan: Struk tercetak, tapi gagal simpan ke Sheet: ' + res.message);
                 setStatus('<i class="fa-solid fa-triangle-exclamation me-1"></i> Error', 'danger');
             }
         })
         .catch(err => {
-            alert('Kesalahan jaringan: ' + err);
+            alert('Catatan: Struk tercetak, tapi koneksi Sheet gagal: ' + err);
             setStatus('<i class="fa-solid fa-triangle-exclamation me-1"></i> Gagal Konek', 'danger');
         });
     }
