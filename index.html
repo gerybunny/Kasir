@@ -194,11 +194,11 @@
                 height: auto !important;
                 min-height: 0 !important;
                 margin: 0 !important;
-                padding: 1mm 2mm 3mm 2mm !important;
+                padding: 1mm 1.5mm 3mm 1.5mm !important;
                 box-sizing: border-box !important;
                 font-family: 'Courier New', Courier, monospace !important;
-                font-size: 9.5px !important;
-                line-height: 1.15 !important;
+                font-size: 11px !important;
+                line-height: 1.2 !important;
                 font-weight: bold !important;
                 color: #000 !important;
                 background: #fff !important;
@@ -218,8 +218,8 @@
                 margin: 0;
                 padding: 0;
                 font-family: 'Courier New', Courier, monospace;
-                font-size: 9.5px;
-                line-height: 1.15;
+                font-size: 11px;
+                line-height: 1.2;
                 font-weight: bold;
                 color: #000;
             }
@@ -231,7 +231,7 @@
 <div id="mainAppWrapper">
     <!-- TOPBAR -->
     <div class="topbar d-flex justify-content-between align-items-center shadow-sm">
-        <div class="d-flex justify-content-between align-items-center gap-2">
+        <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
             <div class="brand-wrap">
                 <div class="brand-badge">
                     <img src="https://raw.githubusercontent.com/gerybunny/kasir/5e27be0ac582761d9a29857631c1f4caa55a26a6/ic_launcher-playstore.png" alt="Logo Toko Bp. Aman" onerror="this.style.display='none'; this.parentElement.innerHTML='<span style=&quot;font-weight:800;color:#0f172a;&quot;>TBA</span>';">
@@ -241,12 +241,18 @@
                     <small class="brand-sub text-light opacity-75">sembako - pulsa - PPOB</small>
                 </div>
             </div>
-            <span id="statusSync" class="badge bg-success flex-shrink-0"><i class="fa-solid fa-circle-check me-1"></i> Siap</span>
+            <div class="d-flex align-items-center gap-1 flex-wrap">
+                <span id="badgeKoneksi" class="badge bg-secondary flex-shrink-0"><i class="fa-solid fa-wifi me-1"></i> Cek...</span>
+                <span id="statusSync" class="badge bg-success flex-shrink-0"><i class="fa-solid fa-circle-check me-1"></i> Siap</span>
+                <button type="button" id="btnSyncAntrean" class="btn btn-warning btn-sm fw-bold py-0 px-2 d-none" onclick="sinkronkanAntreanOffline(true)" title="Kirim transaksi offline ke Google Sheets">
+                    <i class="fa-solid fa-cloud-arrow-up me-1"></i> Sync (<span id="lblAntreanCount">0</span>)
+                </button>
+            </div>
         </div>
         <div class="d-flex gap-2">
             <button class="btn btn-light btn-sm fw-bold text-dark" data-bs-toggle="modal" data-bs-target="#modalLaporan" onclick="bukaLaporanPenjualan()"><i class="fa-solid fa-clock-rotate-left me-1"></i> Riwayat & Laba</button>
             <button class="btn btn-warning btn-sm fw-bold" onclick="bukaMasterBarangDenganPin()"><i class="fa-solid fa-lock me-1"></i> Master Barang</button>
-            <button class="btn btn-info btn-sm fw-bold text-dark" onclick="loadBarang()"><i class="fa-solid fa-rotate me-1"></i> Refresh Stok</button>
+            <button class="btn btn-info btn-sm fw-bold text-dark" onclick="loadBarang(true)"><i class="fa-solid fa-rotate me-1"></i> Sync Stok</button>
             <button class="btn btn-outline-light btn-sm" onclick="setupDatabase()"><i class="fa-solid fa-database me-1"></i> Setup Sheet</button>
         </div>
     </div>
@@ -595,6 +601,7 @@
             <div class="modal-header bg-dark text-white py-2">
                 <h6 class="modal-title fw-bold"><i class="fa-solid fa-boxes-stacked me-2"></i> Kelola Data Master Barang</h6>
                 <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-outline-light btn-sm py-0 px-2" onclick="backupBarangJsonLokal()"><i class="fa-solid fa-download me-1"></i> Backup JSON</button>
                     <button type="button" class="btn btn-outline-warning btn-sm py-0 px-2" onclick="kunciUlangMasterBarang()"><i class="fa-solid fa-lock me-1"></i> Kunci PIN</button>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
@@ -866,6 +873,8 @@
 <script>
     const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyBYAqnhbKJK6X2qU1DaX7XyLsMkwHqSEuGvJ2vvNC96z9OvrJAcvb70Krpqxag-MT7/exec';
     const STORAGE_TUNDA_KEY = 'kasir_toko_bp_aman_tunda_v1';
+    const STORAGE_BARANG_CACHE_KEY = 'kasir_toko_bp_aman_barang_cache_v1';
+    const STORAGE_ANTREAN_OFFLINE_KEY = 'kasir_toko_bp_aman_antrean_offline_v1';
     const FORMAT_IDR = new Intl.NumberFormat('id-ID');
     const FORMAT_QTY = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 4 });
 
@@ -873,9 +882,11 @@
     let keranjang = [];
     let idxKeranjangAktif = -1;
     let transaksiTertunda = [];
+    let antreanTransaksiOffline = [];
+    let sedangSinkronAntrean = false;
     let katalogTampil = [];
     let idxKatalogAktif = 0;
-    let fokusKolomNavigasi = 'katalog'; // 'katalog' (daftar barang) | 'keranjang' (daftar belanjaan)
+    let fokusKolomNavigasi = 'katalog';
     let modeJual = 'Eceran';
     let notaTerakhirData = null;
     let masterBarangTerbuka = false;
@@ -903,9 +914,8 @@
 
     let html5QrCodeScanner = null;
     let sedangScanKamera = false;
-    let targetScannerKamera = 'kasir'; // 'kasir' | 'master'
+    let targetScannerKamera = 'kasir';
 
-    // --- STATE AUTO-BARCODE (USB SCANNER & KAMERA) ---
     let timerAutoBarcodeInput = null;
     let waktuInputTerakhir = 0;
     let jumlahKetikanCepat = 0;
@@ -974,7 +984,7 @@
         const now = new Date();
         const yy = String(now.getFullYear()).slice(-2);
         const mm = String(now.getMonth() + 1).padStart(2, '0');
-        const prefix = yy + mm; // contoh: "2612"
+        const prefix = yy + mm;
 
         let maxUrut = 0;
         const setKode = new Set();
@@ -1090,10 +1100,237 @@
         return FORMAT_QTY.format(num);
     }
 
+    // --- FUNGSI OFFLINE CACHE & ANTREAN SYNC ---
+    function perbaruiBadgeKoneksi() {
+        const badge = document.getElementById('badgeKoneksi');
+        if (!badge) return;
+        if (navigator.onLine) {
+            badge.className = 'badge bg-primary flex-shrink-0';
+            badge.innerHTML = '<i class="fa-solid fa-wifi me-1"></i> Online';
+        } else {
+            badge.className = 'badge bg-danger flex-shrink-0';
+            badge.innerHTML = '<i class="fa-solid fa-plane-slash me-1"></i> Offline';
+        }
+    }
+
+    function simpanCacheBarangLokal(list) {
+        try {
+            const bersih = (Array.isArray(list) ? list : []).map(b => {
+                const salinan = Object.assign({}, b);
+                delete salinan._idLower;
+                delete salinan._namaLower;
+                delete salinan._katStr;
+                return salinan;
+            });
+            localStorage.setItem(STORAGE_BARANG_CACHE_KEY, JSON.stringify({
+                updatedAt: new Date().toISOString(),
+                items: bersih
+            }));
+        } catch (e) {
+            console.warn('Gagal simpan cache barang lokal:', e);
+        }
+    }
+
+    function muatCacheBarangLokal() {
+        try {
+            const raw = localStorage.getItem(STORAGE_BARANG_CACHE_KEY);
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) return parsed;
+            if (parsed && Array.isArray(parsed.items)) return parsed.items;
+            return null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function muatAntreanOffline() {
+        try {
+            const raw = localStorage.getItem(STORAGE_ANTREAN_OFFLINE_KEY);
+            antreanTransaksiOffline = raw ? JSON.parse(raw) : [];
+            if (!Array.isArray(antreanTransaksiOffline)) antreanTransaksiOffline = [];
+        } catch (e) {
+            antreanTransaksiOffline = [];
+        }
+        perbaruiUiAntreanOffline();
+    }
+
+    function simpanAntreanOffline() {
+        try {
+            localStorage.setItem(STORAGE_ANTREAN_OFFLINE_KEY, JSON.stringify(antreanTransaksiOffline));
+        } catch (e) {
+            console.error('Gagal simpan antrean offline:', e);
+        }
+        perbaruiUiAntreanOffline();
+    }
+
+    function perbaruiUiAntreanOffline() {
+        const btnSync = document.getElementById('btnSyncAntrean');
+        const lblCount = document.getElementById('lblAntreanCount');
+        const jumlah = antreanTransaksiOffline.length;
+        if (lblCount) lblCount.innerText = jumlah;
+        if (btnSync) {
+            btnSync.classList.toggle('d-none', jumlah === 0);
+            btnSync.disabled = sedangSinkronAntrean;
+        }
+        if (jumlah > 0 && !sedangSinkronAntrean) {
+            setStatus(`<i class="fa-solid fa-clock me-1"></i> ${jumlah} Antrean`, 'warning');
+        }
+    }
+
+    function potongStokLokalDariItems(itemsKirim) {
+        if (!Array.isArray(itemsKirim) || !itemsKirim.length) return;
+        let berubah = false;
+        itemsKirim.forEach(item => {
+            if (item.is_custom || String(item.id_barang || '').startsWith('CUSTOM-')) return;
+            const brg = masterBarang.find(b => String(b.id_barang) === String(item.id_barang));
+            if (!brg) return;
+            const qty = parseAngkaDesimal(item.jumlah, 0, 0);
+            const pengali = parseAngkaDesimal(item.pengali_stok, 1, 0);
+            const potong = Math.round(qty * pengali * 10000) / 10000;
+            if (potong > 0) {
+                const stokLama = Number(brg.stok) || 0;
+                brg.stok = Math.round((stokLama - potong) * 10000) / 10000;
+                berubah = true;
+            }
+        });
+        if (berubah) {
+            simpanCacheBarangLokal(masterBarang);
+            filterKatalog(true, false);
+            renderTabelMaster();
+        }
+    }
+
+    function masukkanKeAntreanOffline(trx, itemsKirim) {
+        const sudahAda = antreanTransaksiOffline.some(a => String(a.transaksi.no_faktur) === String(trx.no_faktur));
+        if (!sudahAda) {
+            antreanTransaksiOffline.push({
+                queuedAt: new Date().toISOString(),
+                transaksi: trx,
+                items: itemsKirim
+            });
+            simpanAntreanOffline();
+            potongStokLokalDariItems(itemsKirim);
+        }
+    }
+
+    async function kirimSatuTransaksiKeServer(paket) {
+        const res = await fetch(WEB_APP_URL, {
+            method: 'POST',
+            body: JSON.stringify({
+                action: 'simpanTransaksi',
+                transaksi: paket.transaksi,
+                items: paket.items
+            })
+        });
+        return await res.json();
+    }
+
+    async function sinkronkanAntreanOffline(tampilkanNotifManual = false) {
+        if (sedangSinkronAntrean) return;
+        if (!antreanTransaksiOffline.length) {
+            if (tampilkanNotifManual) alert('Tidak ada antrean transaksi offline yang perlu disinkronkan.');
+            return;
+        }
+        if (!navigator.onLine) {
+            if (tampilkanNotifManual) alert('Perangkat masih offline. Antrean tetap aman tersimpan dan akan disinkronkan saat koneksi tersedia.');
+            return;
+        }
+
+        sedangSinkronAntrean = true;
+        perbaruiUiAntreanOffline();
+        setStatus('<i class="fa-solid fa-arrows-rotate fa-spin me-1"></i> Sync Antrean...', 'warning');
+
+        let suksesCount = 0;
+        const sisaAntrean = [];
+
+        for (let i = 0; i < antreanTransaksiOffline.length; i++) {
+            const paket = antreanTransaksiOffline[i];
+            try {
+                const hasil = await kirimSatuTransaksiKeServer(paket);
+                if (hasil && hasil.status === 'success') {
+                    suksesCount++;
+                } else {
+                    sisaAntrean.push(paket);
+                }
+            } catch (err) {
+                sisaAntrean.push(paket);
+            }
+        }
+
+        antreanTransaksiOffline = sisaAntrean;
+        simpanAntreanOffline();
+        sedangSinkronAntrean = false;
+
+        if (suksesCount > 0) {
+            await loadBarang(true);
+            setStatus('<i class="fa-solid fa-circle-check me-1"></i> Tersinkron', 'success');
+            if (tampilkanNotifManual && antreanTransaksiOffline.length === 0) {
+                alert(`Berhasil menyinkronkan ${suksesCount} transaksi offline ke Google Sheets.`);
+            }
+        } else if (antreanTransaksiOffline.length > 0) {
+            setStatus(`<i class="fa-solid fa-clock me-1"></i> ${antreanTransaksiOffline.length} Antrean`, 'warning');
+            if (tampilkanNotifManual) {
+                alert('Sinkronisasi belum berhasil karena koneksi belum stabil. Antrean tetap tersimpan aman.');
+            }
+        }
+        perbaruiUiAntreanOffline();
+    }
+
+    function backupBarangJsonLokal() {
+        if (!masterBarang.length) {
+            alert('Belum ada data barang untuk di-backup.');
+            return;
+        }
+        const bersih = masterBarang.map(b => {
+            const salinan = Object.assign({}, b);
+            delete salinan._idLower;
+            delete salinan._namaLower;
+            delete salinan._katStr;
+            return salinan;
+        });
+        const blob = new Blob([JSON.stringify(bersih, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const tgl = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `backup_master_barang_${tgl}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+
     window.onload = function() {
+        perbaruiBadgeKoneksi();
         muatTransaksiTertunda();
+        muatAntreanOffline();
         buatNoFaktur();
-        loadBarang();
+
+        const cacheLokal = muatCacheBarangLokal();
+        if (cacheLokal && cacheLokal.length) {
+            masterBarang = siapkanIndeksBarang(cacheLokal);
+            isiFilterKategori();
+            filterKatalog();
+            renderTabelMaster();
+            setStatus('<i class="fa-solid fa-hard-drive me-1"></i> Mode Lokal', 'info');
+        }
+
+        loadBarang(false);
+        if (navigator.onLine && antreanTransaksiOffline.length > 0) {
+            sinkronkanAntreanOffline(false);
+        }
+
+        window.addEventListener('online', () => {
+            perbaruiBadgeKoneksi();
+            loadBarang(false);
+            if (antreanTransaksiOffline.length > 0) {
+                sinkronkanAntreanOffline(false);
+            }
+        });
+        window.addEventListener('offline', () => {
+            perbaruiBadgeKoneksi();
+            setStatus('<i class="fa-solid fa-plane-slash me-1"></i> Offline', 'danger');
+        });
+
         pasangEventScannerKamera();
         setFokusKolomNavigasi('katalog');
     };
@@ -2054,7 +2291,7 @@
                 fakturTerpilihSet.delete(String(noFaktur).trim());
                 alert(res.message || ('Transaksi ' + noFaktur + ' berhasil dihapus.'));
                 bukaLaporanPenjualan();
-                loadBarang();
+                loadBarang(false);
             } else {
                 alert('Gagal hapus riwayat: ' + (res.message || 'Periksa handler hapusTransaksi di Apps Script'));
                 bukaLaporanPenjualan();
@@ -2085,7 +2322,7 @@
                 perbaruiTombolHapusTerpilih();
                 alert(res.message || (daftarFaktur.length + ' transaksi berhasil dihapus.'));
                 bukaLaporanPenjualan();
-                loadBarang();
+                loadBarang(false);
             } else {
                 alert('Gagal hapus massal: ' + (res.message || 'Periksa handler hapusBanyakTransaksi di Apps Script'));
                 bukaLaporanPenjualan();
@@ -2234,7 +2471,6 @@
         const tag = (activeEl && activeEl.tagName) ? activeEl.tagName.toLowerCase() : '';
         const sedangMengetik = (tag === 'input' || tag === 'select' || tag === 'textarea');
 
-        // GLOBAL AUTO-CAPTURE BARCODE SCANNER (jika scanner menembak saat fokus tidak di input teks)
         if (!sedangMengetik) {
             const sekarang = performance.now();
             if (e.key === 'Enter' && bufferScanGlobal.length >= 4 && (sekarang - waktuScanGlobalTerakhir) < 120) {
@@ -2538,21 +2774,45 @@
         return list;
     }
 
-    function loadBarang() {
+    async function loadBarang(tampilkanAlertJikaGagal = false) {
+        const punyaCache = masterBarang.length > 0;
+        if (!navigator.onLine) {
+            perbaruiBadgeKoneksi();
+            if (punyaCache) {
+                setStatus('<i class="fa-solid fa-plane-slash me-1"></i> Offline (Lokal)', 'secondary');
+            } else {
+                setStatus('<i class="fa-solid fa-plane-slash me-1"></i> Offline', 'danger');
+            }
+            return;
+        }
+
         setStatus('<i class="fa-solid fa-spinner fa-spin me-1"></i> Memuat...', 'warning');
-        fetch(WEB_APP_URL + '?action=getBarang')
-            .then(res => res.json())
-            .then(data => {
-                masterBarang = siapkanIndeksBarang(Array.isArray(data) ? data : []);
-                isiFilterKategori();
-                filterKatalog();
-                renderTabelMaster();
+        try {
+            const res = await fetch(WEB_APP_URL + '?action=getBarang');
+            const data = await res.json();
+            masterBarang = siapkanIndeksBarang(Array.isArray(data) ? data : []);
+            simpanCacheBarangLokal(masterBarang);
+            isiFilterKategori();
+            filterKatalog();
+            renderTabelMaster();
+            perbaruiBadgeKoneksi();
+            if (antreanTransaksiOffline.length > 0) {
+                setStatus(`<i class="fa-solid fa-clock me-1"></i> ${antreanTransaksiOffline.length} Antrean`, 'warning');
+            } else {
                 setStatus('<i class="fa-solid fa-circle-check me-1"></i> Terhubung', 'success');
-            })
-            .catch(err => {
+            }
+        } catch (err) {
+            perbaruiBadgeKoneksi();
+            if (punyaCache) {
+                setStatus('<i class="fa-solid fa-hard-drive me-1"></i> Cache Lokal', 'info');
+            } else {
                 setStatus('<i class="fa-solid fa-triangle-exclamation me-1"></i> Gagal Konek', 'danger');
-                console.error(err);
-            });
+            }
+            if (tampilkanAlertJikaGagal && !punyaCache) {
+                alert('Gagal memuat data barang dari server: ' + err.message);
+            }
+            console.error(err);
+        }
     }
 
     function isiFilterKategori() {
@@ -2714,8 +2974,10 @@
             setStatus('<i class="fa-solid fa-circle-exclamation me-1"></i> Stok 0 (Tetap Diproses)', 'warning');
         } else if (totalButuh > stokTersedia) {
             setStatus('<i class="fa-solid fa-circle-exclamation me-1"></i> Stok Kurang (Sisa ' + formatQtyTampil(stokTersedia) + ')', 'warning');
+        } else if (antreanTransaksiOffline.length > 0) {
+            setStatus(`<i class="fa-solid fa-clock me-1"></i> ${antreanTransaksiOffline.length} Antrean`, 'warning');
         } else {
-            setStatus('<i class="fa-solid fa-circle-check me-1"></i> Terhubung', 'success');
+            setStatus('<i class="fa-solid fa-circle-check me-1"></i> Siap', 'success');
         }
 
         renderKeranjang();
@@ -2988,38 +3250,37 @@
         const itemsKirim = JSON.parse(JSON.stringify(keranjang));
         notaTerakhirData = { trx, items: itemsKirim };
 
-        // 1. LANGSUNG CETAK DETIK ITU JUGA (tanpa menunggu server & tanpa alert)
         cetakNota(notaTerakhirData);
 
-        // 2. Langsung reset kasir agar siap melayani pembeli berikutnya
         resetKeranjang();
         buatNoFaktur();
         fokusKeKolomPencarian(25);
+
+        if (!navigator.onLine) {
+            masukkanKeAntreanOffline(trx, itemsKirim);
+            setStatus(`<i class="fa-solid fa-clock me-1"></i> ${antreanTransaksiOffline.length} Antrean`, 'warning');
+            return;
+        }
+
         setStatus('<i class="fa-solid fa-spinner fa-spin me-1"></i> Menyimpan...', 'warning');
 
-        // 3. Simpan ke Google Sheets di latar belakang
-        fetch(WEB_APP_URL, {
-            method: 'POST',
-            body: JSON.stringify({
-                action: 'simpanTransaksi',
-                transaksi: trx,
-                items: itemsKirim
+        kirimSatuTransaksiKeServer({ transaksi: trx, items: itemsKirim })
+            .then(res => {
+                if (res && res.status === 'success') {
+                    setStatus('<i class="fa-solid fa-circle-check me-1"></i> Tersimpan', 'success');
+                    loadBarang(false);
+                    if (antreanTransaksiOffline.length > 0) {
+                        sinkronkanAntreanOffline(false);
+                    }
+                } else {
+                    masukkanKeAntreanOffline(trx, itemsKirim);
+                    setStatus(`<i class="fa-solid fa-clock me-1"></i> ${antreanTransaksiOffline.length} Antrean`, 'warning');
+                }
             })
-        })
-        .then(res => res.json())
-        .then(res => {
-            if (res.status === 'success') {
-                setStatus('<i class="fa-solid fa-circle-check me-1"></i> Tersimpan', 'success');
-                loadBarang();
-            } else {
-                alert('Catatan: Struk tercetak, tapi gagal simpan ke Sheet: ' + res.message);
-                setStatus('<i class="fa-solid fa-triangle-exclamation me-1"></i> Error', 'danger');
-            }
-        })
-        .catch(err => {
-            alert('Catatan: Struk tercetak, tapi koneksi Sheet gagal: ' + err);
-            setStatus('<i class="fa-solid fa-triangle-exclamation me-1"></i> Gagal Konek', 'danger');
-        });
+            .catch(() => {
+                masukkanKeAntreanOffline(trx, itemsKirim);
+                setStatus(`<i class="fa-solid fa-clock me-1"></i> ${antreanTransaksiOffline.length} Antrean`, 'warning');
+            });
     }
 
     function formatTanggalNota(tglRaw) {
@@ -3054,11 +3315,11 @@
         }
 
         const barisDiskon = diskon > 0 ? `DISKON  : -Rp${FORMAT_IDR.format(diskon)}\n` : '';
-        const garisTebal = '==============================';
-        const garisTipis = '------------------------------';
+        const garisTebal = '==========================';
+        const garisTipis = '--------------------------';
 
         const htmlStruk = `
-            <div class="struk-center" style="font-size: 11px;">${namaToko}</div>
+            <div class="struk-center" style="font-size: 13px;">${namaToko}</div>
             <div class="struk-center">${subJudulToko}</div>
             <div class="struk-center">${alamatToko}</div>
             <div class="struk-center">${garisTebal}</div>
@@ -3074,7 +3335,7 @@ ${barisDiskon}TOTAL   : Rp${FORMAT_IDR.format(total)}
 BAYAR   : Rp${FORMAT_IDR.format(bayar)}
 KEMBALI : Rp${FORMAT_IDR.format(kembali)}</pre>
             <div class="struk-center">${garisTebal}</div>
-            <div class="struk-center">* Hatur Nuhun Tos Balanja *</div>
+            <div class="struk-center">Hatur Nuhun Tos Balanja</div>
             <div class="struk-center">${garisTebal}</div>
         `;
 
@@ -3090,6 +3351,10 @@ KEMBALI : Rp${FORMAT_IDR.format(kembali)}</pre>
     }
 
     function setupDatabase() {
+        if (!navigator.onLine) {
+            alert('Fitur Setup Sheet membutuhkan koneksi internet.');
+            return;
+        }
         if (!confirm('Buat & rapikan tab serta struktur kolom database di Google Sheets?')) return;
         fetch(WEB_APP_URL, {
             method: 'POST',
@@ -3180,6 +3445,11 @@ KEMBALI : Rp${FORMAT_IDR.format(kembali)}</pre>
             return;
         }
 
+        if (!navigator.onLine) {
+            alert('Perubahan master barang ke Google Sheets membutuhkan koneksi internet. Gunakan Backup JSON untuk menyimpan salinan lokal.');
+            return;
+        }
+
         fetch(WEB_APP_URL, {
             method: 'POST',
             body: JSON.stringify({
@@ -3192,7 +3462,7 @@ KEMBALI : Rp${FORMAT_IDR.format(kembali)}</pre>
             alert(res.message);
             if (res.status === 'success') {
                 resetFormBarang();
-                loadBarang();
+                loadBarang(false);
             }
         })
         .catch(err => alert(err));
@@ -3237,6 +3507,10 @@ KEMBALI : Rp${FORMAT_IDR.format(kembali)}</pre>
             bukaMasterBarangDenganPin();
             return;
         }
+        if (!navigator.onLine) {
+            alert('Menghapus data master di Google Sheets membutuhkan koneksi internet.');
+            return;
+        }
         if (!confirm('Hapus barang dengan kode ' + id + '?')) return;
         fetch(WEB_APP_URL, {
             method: 'POST',
@@ -3245,7 +3519,7 @@ KEMBALI : Rp${FORMAT_IDR.format(kembali)}</pre>
         .then(res => res.json())
         .then(res => {
             alert(res.message);
-            if (res.status === 'success') loadBarang();
+            if (res.status === 'success') loadBarang(false);
         })
         .catch(err => alert(err));
     }
@@ -3283,6 +3557,10 @@ KEMBALI : Rp${FORMAT_IDR.format(kembali)}</pre>
             bukaMasterBarangDenganPin();
             return;
         }
+        if (!navigator.onLine) {
+            alert('Import data ke Google Sheets membutuhkan koneksi internet.');
+            return;
+        }
         try {
             const raw = document.getElementById('txtJsonImport').value.trim();
             const items = JSON.parse(raw);
@@ -3299,7 +3577,7 @@ KEMBALI : Rp${FORMAT_IDR.format(kembali)}</pre>
                 alert(res.message);
                 if (res.status === 'success') {
                     document.getElementById('txtJsonImport').value = '';
-                    loadBarang();
+                    loadBarang(false);
                 }
             })
             .catch(err => alert(err));
@@ -3310,8 +3588,36 @@ KEMBALI : Rp${FORMAT_IDR.format(kembali)}</pre>
 
     function bukaLaporanPenjualan() {
         const statusEl = document.getElementById('lapStatus');
-        statusEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Menghitung omzet, modal (HPP) & laba dari Google Sheets...';
         document.getElementById('panelDetailFaktur').classList.add('d-none');
+
+        if (!navigator.onLine) {
+            const antreanTrx = antreanTransaksiOffline.map(a => Object.assign({}, a.transaksi, {
+                hpp: 0,
+                laba: 0,
+                pelanggan: (a.transaksi.pelanggan || 'Umum') + ' [Antrean Offline]'
+            }));
+            const antreanDet = [];
+            antreanTransaksiOffline.forEach(a => {
+                (a.items || []).forEach(it => {
+                    antreanDet.push({
+                        no_faktur: a.transaksi.no_faktur,
+                        id_barang: it.id_barang,
+                        nama_barang: it.nama_barang,
+                        jumlah: it.jumlah,
+                        harga_satuan: it.harga_satuan,
+                        subtotal: it.subtotal,
+                        laba: 0
+                    });
+                });
+            });
+            laporanPenjualanData = antreanTrx.slice().reverse();
+            laporanDetailData = antreanDet;
+            statusEl.innerText = 'Sedang offline: menampilkan transaksi yang berada di antrean lokal (belum terkirim ke Google Sheets).';
+            renderLaporan();
+            return;
+        }
+
+        statusEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Menghitung omzet, modal (HPP) & laba dari Google Sheets...';
 
         fetch(WEB_APP_URL + '?action=getLaporan')
             .then(res => res.json())
@@ -3797,6 +4103,10 @@ LABA : ${document.getElementById('lapTotalLaba').innerText}</pre>
             bukaMasterBarangDenganPin();
             return;
         }
+        if (!navigator.onLine) {
+            alert('Restore ke Google Sheets membutuhkan koneksi internet.');
+            return;
+        }
         if (!parsedSqlBarangList.length) {
             alert('Belum ada data barang hasil konversi SQL.');
             return;
@@ -3806,6 +4116,10 @@ LABA : ${document.getElementById('lapTotalLaba').innerText}</pre>
             ? `Timpa & rapikan data lama di Sheet barang lalu restore ${parsedSqlBarangList.length} data barang baru sekarang?`
             : `Tambahkan ${parsedSqlBarangList.length} data barang ke Google Sheets sekarang?`;
         if (!confirm(pesanKonfirmasi)) return;
+
+        if (masterBarang.length > 0) {
+            backupBarangJsonLokal();
+        }
 
         const statusEl = document.getElementById('sqlRestoreStatus');
         const wrapProg = document.getElementById('wrapProgressRestore');
@@ -3861,7 +4175,7 @@ LABA : ${document.getElementById('lapTotalLaba').innerText}</pre>
             statusEl.className = 'small fw-bold text-success mb-2';
             statusEl.innerHTML = `<i class="fa-solid fa-circle-check me-1"></i> Selesai! <b>${terkirim}</b> barang berhasil di-restore ke Google Sheets.`;
             alert(`Restore berhasil! ${terkirim} barang sudah masuk ke Google Sheets.`);
-            loadBarang();
+            loadBarang(false);
         } catch (err) {
             console.error(err);
             statusEl.className = 'small fw-bold text-danger mb-2';
