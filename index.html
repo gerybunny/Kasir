@@ -3140,8 +3140,16 @@
             e.stopPropagation();
             clearTimeout(timerAutoBarcodeInput);
             const val = e.target.value.trim();
-            if (!val) return;
-            if (!prosesAutoBarcode(val, 'utama')) {
+
+            if (val && prosesAutoBarcode(val, 'utama')) {
+                return;
+            }
+
+            if (pilihBarangAktifKatalog()) {
+                return;
+            }
+
+            if (val) {
                 tandaiKodeTidakDitemukan(val);
                 if (typeof e.target.select === 'function') {
                     e.target.select();
@@ -4078,7 +4086,7 @@
         return isNaN(d.getTime()) ? str : d.toLocaleString('id-ID');
     }
 
-        function cetakNota(data) {
+    function cetakNota(data) {
         if (!data) return;
         const subtotal = Number(data.trx.subtotal) || data.items.reduce((s, i) => s + (Number(i.subtotal) || 0), 0);
         const diskon = Number(data.trx.diskon_rp) || 0;
