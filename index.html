@@ -1090,6 +1090,7 @@
                                             <th>Aktivitas</th>
                                             <th>Rincian Barang / Catatan</th>
                                             <th class="text-end">Nominal</th>
+                                            <th class="text-end">Kurang</th>
                                             <th class="text-end">Sisa Hutang</th>
                                         </tr>
                                     </thead>
@@ -4756,98 +4757,150 @@ ${barisBayarStatus}</pre>
     }
 
     function lihatDetailPiutangPelanggan(namaPelanggan) {
-        const panel = document.getElementById('panelDetailPiutangPelanggan');
-        const tbody = document.getElementById('tbodyDetailPiutangPelanggan');
-        const tbodyMutasi = document.getElementById('tbodyMutasiPiutangPelanggan');
-        const lbl = document.getElementById('lblNamaPelangganPiutang');
+    const panel = document.getElementById('panelDetailPiutangPelanggan');
+    const tbody = document.getElementById('tbodyDetailPiutangPelanggan');
+    const tbodyMutasi = document.getElementById('tbodyMutasiPiutangPelanggan');
+    const lbl = document.getElementById('lblNamaPelangganPiutang');
 
-        const keyTarget = normalisasiNamaPelanggan(namaPelanggan);
-        const semua = ambilDaftarSemuaPiutang().filter(
-            item => normalisasiNamaPelanggan(item.pelanggan) === keyTarget
-        );
+    const keyTarget = normalisasiNamaPelanggan(namaPelanggan);
+    const semua = ambilDaftarSemuaPiutang().filter(
+        item => normalisasiNamaPelanggan(item.pelanggan) === keyTarget
+    );
 
-        lbl.innerText = rapikanNamaTampilan(namaPelanggan);
-        if (!semua.length) {
-            panel.classList.add('d-none');
-            return;
-        }
+    lbl.innerText = rapikanNamaTampilan(namaPelanggan);
+    if (!semua.length) {
+        panel.classList.add('d-none');
+        return;
+    }
 
-        const pelangganEsc = rapikanNamaTampilan(namaPelanggan).replace(/'/g, "\\'");
-        tbody.innerHTML = semua.map(n => {
-            const badgeStatus = n.is_lunas
-                ? '<span class="badge bg-success">LUNAS</span>'
-                : '<span class="badge bg-danger">BELUM LUNAS</span>';
-            const tombolAksi = n.is_lunas
-                ? `<button type="button" class="btn btn-outline-primary btn-sm py-0 px-2" onclick="printUlangRiwayat('${n.no_faktur}')"><i class="fa-solid fa-print"></i></button>`
-                : `<div class="d-inline-flex gap-1">
-                        <button type="button" class="btn btn-success btn-sm py-0 px-2 fw-bold" onclick="bukaModalBayarPiutang('${n.no_faktur}', '${pelangganEsc}', ${n.sisa_hutang})">Bayar / Cicil</button>
-                        <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2" onclick="printUlangRiwayat('${n.no_faktur}')"><i class="fa-solid fa-print"></i></button>
-                   </div>`;
-            return `
-                <tr>
-                    <td class="font-monospace small fw-bold">${n.no_faktur}</td>
-                    <td class="small">${formatTanggalNota(n.tanggal)}</td>
-                    <td class="text-end">Rp ${FORMAT_IDR.format(n.total_nota)}</td>
-                    <td class="text-end text-muted">Rp ${FORMAT_IDR.format(n.bayar_awal)}</td>
-                    <td class="text-end fw-bold ${n.is_lunas ? 'text-success' : 'text-danger'}">Rp ${FORMAT_IDR.format(n.sisa_hutang)}</td>
-                    <td class="text-center">${badgeStatus}</td>
-                    <td class="text-center text-nowrap">${tombolAksi}</td>
-                </tr>
-            `;
-        }).join('');
+    const pelangganEsc = rapikanNamaTampilan(namaPelanggan).replace(/'/g, "\\'");
+    tbody.innerHTML = semua.map(n => {
+        const badgeStatus = n.is_lunas
+            ? '<span class="badge bg-success">LUNAS</span>'
+            : '<span class="badge bg-danger">BELUM LUNAS</span>';
+        const tombolAksi = n.is_lunas
+            ? `<button type="button" class="btn btn-outline-primary btn-sm py-0 px-2" onclick="printUlangRiwayat('${n.no_faktur}')"><i class="fa-solid fa-print"></i></button>`
+            : `<div class="d-inline-flex gap-1">
+                    <button type="button" class="btn btn-success btn-sm py-0 px-2 fw-bold" onclick="bukaModalBayarPiutang('${n.no_faktur}', '${pelangganEsc}', ${n.sisa_hutang})">Bayar / Cicil</button>
+                    <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2" onclick="printUlangRiwayat('${n.no_faktur}')"><i class="fa-solid fa-print"></i></button>
+               </div>`;
+        return `
+            <tr>
+                <td class="font-monospace small fw-bold">${n.no_faktur}</td>
+                <td class="small">${formatTanggalNota(n.tanggal)}</td>
+                <td class="text-end">Rp ${FORMAT_IDR.format(n.total_nota)}</td>
+                <td class="text-end text-muted">Rp ${FORMAT_IDR.format(n.bayar_awal)}</td>
+                <td class="text-end fw-bold ${n.is_lunas ? 'text-success' : 'text-danger'}">Rp ${FORMAT_IDR.format(n.sisa_hutang)}</td>
+                <td class="text-center">${badgeStatus}</td>
+                <td class="text-center text-nowrap">${tombolAksi}</td>
+            </tr>
+        `;
+    }).join('');
 
-        const mutasiCocok = (laporanMutasiPiutangData || [])
-            .filter(m => normalisasiNamaPelanggan(m.pelanggan) === keyTarget)
-            .slice();
+    const mutasiCocok = (laporanMutasiPiutangData || [])
+        .filter(m => normalisasiNamaPelanggan(m.pelanggan) === keyTarget)
+        .map(m => Object.assign({}, m));
 
-        (antreanTransaksiOffline || []).forEach(a => {
-            if (!a || !a.transaksi) return;
-            const trx = a.transaksi;
-            if (trx.metode === 'Tempo/Piutang' && normalisasiNamaPelanggan(trx.pelanggan) === keyTarget) {
-                const ringkas = (a.items || []).map(it => `${it.nama_barang} x${formatQtyTampil(it.jumlah)}`).join(', ');
+    (antreanTransaksiOffline || []).forEach(a => {
+        if (!a || !a.transaksi) return;
+        const trx = a.transaksi;
+        if (trx.metode === 'Tempo/Piutang' && normalisasiNamaPelanggan(trx.pelanggan) === keyTarget) {
+            const ringkas = (a.items || []).map(it => `${it.nama_barang} x${formatQtyTampil(it.jumlah)}`).join(', ');
+            const totalTrx = Number(trx.total) || 0;
+            const bayarTrx = Math.max(0, Number(trx.bayar) || 0);
+            mutasiCocok.push({
+                tanggal: trx.tanggal || '-',
+                no_faktur: trx.no_faktur || '-',
+                tipe: 'TAMBAH_HUTANG [Offline]',
+                keterangan: ringkas || 'Pengambilan barang',
+                nominal: totalTrx,
+                sisa_transaksi: Math.max(0, totalTrx - bayarTrx),
+                sisa_setelah: null
+            });
+            if (bayarTrx > 0) {
                 mutasiCocok.push({
                     tanggal: trx.tanggal || '-',
                     no_faktur: trx.no_faktur || '-',
-                    tipe: 'TAMBAH_HUTANG [Offline]',
-                    keterangan: ringkas || 'Pengambilan barang',
-                    nominal: Number(trx.total) || 0,
+                    tipe: 'BAYAR_CICIL [Offline]',
+                    keterangan: 'Pembayaran saat pengambilan',
+                    nominal: bayarTrx,
+                    sisa_transaksi: 0,
                     sisa_setelah: null
                 });
             }
-        });
+        }
+    });
 
-        mutasiCocok.sort((a, b) => String(b.tanggal || '').localeCompare(String(a.tanggal || '')));
+    // Hitung sisa per transaksi (mencocokkan pengambilan & pembayaran pada waktu/faktur yang sama)
+    const mapBayarPerWaktu = new Map();
+    mutasiCocok.forEach(m => {
+        const tipeStr = String(m.tipe || '').toUpperCase();
+        const isBayar = tipeStr.includes('BAYAR') || tipeStr.includes('PELUNASAN');
+        if (isBayar) {
+            const kunci = `${String(m.no_faktur || '').trim()}|${String(m.tanggal || '').trim()}`;
+            mapBayarPerWaktu.set(kunci, (mapBayarPerWaktu.get(kunci) || 0) + (Number(m.nominal) || 0));
+        }
+    });
 
-        if (tbodyMutasi) {
-            if (!mutasiCocok.length) {
-                tbodyMutasi.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-2">Belum ada catatan mutasi waktu/tanggal pada tab mutasi_piutang</td></tr>';
-            } else {
-                tbodyMutasi.innerHTML = mutasiCocok.map(m => {
-                    const isBayar = String(m.tipe || '').includes('BAYAR') || String(m.tipe || '').includes('PELUNASAN');
-                    const badgeTipe = isBayar
-                        ? `<span class="badge bg-success">${m.tipe}</span>`
-                        : `<span class="badge bg-warning text-dark">${m.tipe}</span>`;
-                    const nominalCls = isBayar ? 'text-success fw-bold' : 'text-danger fw-bold';
-                    const tanda = isBayar ? '-' : '+';
-                    const sisaHtml = (m.sisa_setelah === null || m.sisa_setelah === undefined)
+    mutasiCocok.forEach(m => {
+        const tipeStr = String(m.tipe || '').toUpperCase();
+        const isBayar = tipeStr.includes('BAYAR') || tipeStr.includes('PELUNASAN');
+        if (m.sisa_transaksi !== undefined && m.sisa_transaksi !== null) return;
+
+        if (isBayar) {
+            m.sisa_transaksi = 0;
+        } else {
+            const kunci = `${String(m.no_faktur || '').trim()}|${String(m.tanggal || '').trim()}`;
+            const bayarSaatItu = mapBayarPerWaktu.get(kunci) || 0;
+            const nom = Number(m.nominal) || 0;
+            m.sisa_transaksi = Math.max(0, nom - bayarSaatItu);
+        }
+    });
+
+    mutasiCocok.sort((a, b) => String(b.tanggal || '').localeCompare(String(a.tanggal || '')));
+
+    if (tbodyMutasi) {
+        if (!mutasiCocok.length) {
+            tbodyMutasi.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-2">Belum ada catatan mutasi waktu/tanggal pada tab mutasi_piutang</td></tr>';
+        } else {
+            tbodyMutasi.innerHTML = mutasiCocok.map(m => {
+                const isBayar = String(m.tipe || '').includes('BAYAR') || String(m.tipe || '').includes('PELUNASAN');
+                const badgeTipe = isBayar
+                    ? `<span class="badge bg-success">${m.tipe}</span>`
+                    : `<span class="badge bg-warning text-dark">${m.tipe}</span>`;
+                const nominalCls = isBayar ? 'text-success fw-bold' : 'text-danger fw-bold';
+                const tanda = isBayar ? '-' : '+';
+
+                const sisaTrxVal = Number(m.sisa_transaksi) || 0;
+                const sisaTrxHtml = isBayar
+                    ? '<span class="text-muted">-</span>'
+                    : `<span class="fw-bold ${sisaTrxVal > 0 ? 'text-warning-emphasis' : 'text-success'}">Rp ${FORMAT_IDR.format(sisaTrxVal)}</span>`;
+
+                // Di baris bayar cicil tidak menampilkan sisa hutang (tampil '-')
+                let sisaHtml = '<span class="text-muted">-</span>';
+                if (!isBayar) {
+                    sisaHtml = (m.sisa_setelah === null || m.sisa_setelah === undefined)
                         ? '<span class="text-muted">Menunggu Sync</span>'
                         : `Rp ${FORMAT_IDR.format(Number(m.sisa_setelah) || 0)}`;
-                    return `
-                        <tr>
-                            <td class="font-monospace text-nowrap">${formatTanggalNota(m.tanggal)}</td>
-                            <td class="font-monospace">${m.no_faktur || '-'}</td>
-                            <td>${badgeTipe}</td>
-                            <td>${m.keterangan || '-'}</td>
-                            <td class="text-end ${nominalCls}">${tanda}Rp ${FORMAT_IDR.format(Number(m.nominal) || 0)}</td>
-                            <td class="text-end fw-bold">${sisaHtml}</td>
-                        </tr>
-                    `;
-                }).join('');
-            }
-        }
+                }
 
-        panel.classList.remove('d-none');
+                return `
+                    <tr>
+                        <td class="font-monospace text-nowrap">${formatTanggalNota(m.tanggal)}</td>
+                        <td class="font-monospace">${m.no_faktur || '-'}</td>
+                        <td>${badgeTipe}</td>
+                        <td>${m.keterangan || '-'}</td>
+                        <td class="text-end ${nominalCls}">${tanda}Rp ${FORMAT_IDR.format(Number(m.nominal) || 0)}</td>
+                        <td class="text-end">${sisaTrxHtml}</td>
+                        <td class="text-end fw-bold">${sisaHtml}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
     }
+
+    panel.classList.remove('d-none');
+}
 
     function exportPiutangXlsx() {
         const daftar = ambilDaftarSemuaPiutang();
