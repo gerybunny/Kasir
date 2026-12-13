@@ -3407,22 +3407,22 @@
 
     function ambilInfoHargaDanPotong(brg, mode = modeJual, tingkat = 'Satuan') {
         const eceran1 = Number(brg.harga_eceran) || 0;
-        const grosir1 = Number(brg.harga_grosir) || eceran1;
-        const cabang1 = Number(brg.harga_cabang) || grosir1;
+        const grosir1 = Number(brg.harga_grosir) || 0;
+        const cabang1 = Number(brg.harga_cabang) || 0;
         const sat1Label = String(brg.satuan_jual || 'PCS').trim() || 'PCS';
 
         const isiDus = parseAngkaDesimal(brg.isi_dus || brg.isi || 1, 1, 0.001);
-        const eceran2 = Number(brg.harga_eceran_2) || (eceran1 * isiDus);
-        const grosir2 = Number(brg.harga_grosir_2) || (grosir1 * isiDus);
-        const cabang2 = Number(brg.harga_cabang_2) || (cabang1 * isiDus);
+        const eceran2 = Number(brg.harga_eceran_2) || 0;
+        const grosir2 = Number(brg.harga_grosir_2) || 0;
+        const cabang2 = Number(brg.harga_cabang_2) || 0;
         const sat2Raw = String(brg.satuan_dus || brg.satuan_beli || 'DUS').trim() || 'DUS';
         const sat2Label = isiDus > 1 ? `${sat2Raw} (${formatQtyTampil(isiDus)})` : sat2Raw;
 
         const isiPaketSheet = parseAngkaDesimal(brg.isi_paket || 1, 1, 0.001);
         const satPaketSheet = String(brg.satuan_paket || '').trim();
         const eceran3 = Number(brg.harga_eceran_3) || 0;
-        const grosir3 = Number(brg.harga_grosir_3) || eceran3;
-        const cabang3 = Number(brg.harga_cabang_3) || grosir3;
+        const grosir3 = Number(brg.harga_grosir_3) || 0;
+        const cabang3 = Number(brg.harga_cabang_3) || 0;
 
         if (tingkat === 'Dus') {
             let harga = eceran2;
@@ -3440,13 +3440,10 @@
             if (mode === 'Grosiran') hargaPaket = grosir3;
             if (mode === 'Cabang') hargaPaket = cabang3;
 
-            const hargaFinal = hargaPaket > 0 ? hargaPaket : Math.round(
-                (mode === 'Grosiran' ? grosir1 : (mode === 'Cabang' ? cabang1 : eceran1)) * isiPaketSheet
-            );
             const satuanLabel = satPaketSheet || (isiPaketSheet > 1 ? `${sat1Label} (${formatQtyTampil(isiPaketSheet)})` : sat1Label);
 
             return {
-                harga: hargaFinal,
+                harga: hargaPaket,
                 pengali: isiPaketSheet,
                 satuanLabel: satuanLabel
             };
@@ -3953,13 +3950,40 @@
         const diskon = hitungDiskonEfektif();
         const total = Math.max(0, subtotal - diskon);
         const bayar = Number(document.getElementById('txtBayar').value) || 0;
-        const kembali = bayar - total;
+        const selisih = bayar - total;
+
+        const lblKembali = document.getElementById('lblKembalianAtauKurang');
+        const inpKembali = document.getElementById('txtKembalian');
+        const ketKurang = document.getElementById('ketKurangBayar');
+        const selMetode = document.getElementById('selMetode');
 
         document.getElementById('displayTotal').innerText = 'Rp ' + FORMAT_IDR.format(total);
         document.getElementById('infoSubtotalDiskon').innerHTML =
             `<span>Subtotal: Rp ${FORMAT_IDR.format(subtotal)}</span>` +
             `<span class="text-danger fw-bold">Diskon: Rp ${FORMAT_IDR.format(diskon)}</span>`;
-        document.getElementById('txtKembalian').value = 'Rp ' + FORMAT_IDR.format(kembali > 0 ? kembali : 0);
+
+        if (total > 0 && bayar > 0 && selisih < 0) {
+            const kurang = Math.abs(selisih);
+            if (selMetode && selMetode.value !== 'Tempo/Piutang') {
+                selMetode.value = 'Tempo/Piutang';
+                perbaruiInfoPelangganTerpilih();
+            }
+            if (lblKembali) lblKembali.innerText = 'Kurang Bayar';
+            inpKembali.className = 'form-control form-control-sm fw-bold text-danger bg-danger-subtle border-danger';
+            inpKembali.value = 'Rp 0';
+            if (ketKurang) {
+                ketKurang.classList.remove('d-none');
+                ketKurang.innerHTML = `<i class="fa-solid fa-circle-exclamation me-1"></i> Kurang: Rp ${FORMAT_IDR.format(kurang)} (Otomatis Piutang)`;
+            }
+        } else {
+            if (lblKembali) lblKembali.innerText = 'Kembalian';
+            inpKembali.className = 'form-control form-control-sm fw-bold text-success bg-white';
+            inpKembali.value = 'Rp ' + FORMAT_IDR.format(selisih > 0 ? selisih : 0);
+            if (ketKurang) {
+                ketKurang.classList.add('d-none');
+                ketKurang.innerHTML = '';
+            }
+        }
     }
 
     function simpanTransaksi() {
@@ -3969,22 +3993,23 @@
         const subtotal = hitungSubtotalKeranjang();
         const diskon = hitungDiskonEfektif();
         const total = Math.max(0, subtotal - diskon);
-        const metode = document.getElementById('selMetode').value;
+                let metode = document.getElementById('selMetode').value;
         const namaPelangganRaw = document.getElementById('txtPelanggan').value.trim();
         const namaPelangganRapih = rapikanNamaTampilan(namaPelangganRaw);
         let bayar = Number(document.getElementById('txtBayar').value) || 0;
 
+        let kurangBayar = 0;
+        if (bayar > 0 && bayar < total) {
+            metode = 'Tempo/Piutang';
+            document.getElementById('selMetode').value = 'Tempo/Piutang';
+            kurangBayar = Math.max(0, total - bayar);
+        } else if (metode !== 'Tempo/Piutang' && bayar === 0 && total > 0) {
+            bayar = total;
+        }
+
         if (metode === 'Tempo/Piutang' && !namaPelangganRapih) {
             fokusKeInput('txtPelanggan', true);
             return;
-        }
-
-        if (metode !== 'Tempo/Piutang' && bayar < total) {
-            if (bayar === 0 && total > 0) {
-                bayar = total;
-            } else {
-                return;
-            }
         }
 
         const devId = getDeviceId();
@@ -3992,7 +4017,7 @@
         const idMutasiUnik = `MUT-${devId}-${Date.now()}`;
         const waktuLokal = formatWaktuLokalLengkap(new Date());
 
-        const trx = {
+                const trx = {
             id_mutasi: idMutasiUnik,
             no_faktur: noFakturInput,
             tanggal: waktuLokal,
@@ -4002,6 +4027,7 @@
             total: total,
             bayar: bayar,
             kembalian: Math.max(0, bayar - total),
+            kurang_bayar: kurangBayar,
             metode: metode,
             pelanggan: namaPelangganRapih || 'Umum',
             kasir: `AMAN (${devId})`
@@ -4052,13 +4078,16 @@
         return isNaN(d.getTime()) ? str : d.toLocaleString('id-ID');
     }
 
-    function cetakNota(data) {
+        function cetakNota(data) {
         if (!data) return;
         const subtotal = Number(data.trx.subtotal) || data.items.reduce((s, i) => s + (Number(i.subtotal) || 0), 0);
         const diskon = Number(data.trx.diskon_rp) || 0;
         const total = data.trx.total !== undefined ? Number(data.trx.total) : Math.max(0, subtotal - diskon);
         const bayar = data.trx.bayar !== undefined ? Number(data.trx.bayar) : total;
         const kembali = data.trx.kembalian !== undefined ? Number(data.trx.kembalian) : Math.max(0, bayar - total);
+        const kurang = data.trx.kurang_bayar !== undefined
+            ? Number(data.trx.kurang_bayar) || 0
+            : Math.max(0, total - bayar);
 
         const namaToko = 'TOKO BP. AMAN';
         const subJudulToko = 'sembako - pulsa - PPOB';
@@ -4093,6 +4122,9 @@
         }
 
         const barisDiskon = diskon > 0 ? `DISKON  : -Rp${FORMAT_IDR.format(diskon)}\n` : '';
+        const barisBayarStatus = kurang > 0
+            ? `BAYAR   : Rp${FORMAT_IDR.format(bayar)}\nKURANG  : Rp${FORMAT_IDR.format(kurang)}`
+            : `BAYAR   : Rp${FORMAT_IDR.format(bayar)}\nKEMBALI : Rp${FORMAT_IDR.format(kembali)}`;
         const garisTebal = '==========================';
         const garisTipis = '--------------------------';
 
@@ -4110,8 +4142,7 @@ Byr : ${data.trx.metode || 'Cash'}</pre>
             <div class="struk-center">${garisTipis}</div>
             <pre class="struk-left">SUBTOT  : Rp${FORMAT_IDR.format(subtotal)}
 ${barisDiskon}TOTAL   : Rp${FORMAT_IDR.format(total)}
-BAYAR   : Rp${FORMAT_IDR.format(bayar)}
-KEMBALI : Rp${FORMAT_IDR.format(kembali)}</pre>
+${barisBayarStatus}</pre>
             <div class="struk-center">${garisTebal}</div>
             <div class="struk-center">Hatur Nuhun Tos Balanja</div>
             <div class="struk-center">${garisTebal}</div>
@@ -4399,7 +4430,16 @@ KEMBALI : Rp${FORMAT_IDR.format(kembali)}</pre>
                         daftarPelangganCache = res.pelanggan;
                         simpanCachePelangganLokal(daftarPelangganCache);
                     }
-                    const validSet = new Set(laporanPenjualanData.map(p => String(p.no_faktur || '').trim()));
+                                        const validSet = new Set(laporanPenjualanData.map(p => String(p.no_faktur || '').trim()));
+                    const sebelumFilter = antreanTransaksiOffline.length;
+                    antreanTransaksiOffline = antreanTransaksiOffline.filter(a => {
+                        const fkAntrean = String(a?.transaksi?.no_faktur || '').trim();
+                        return fkAntrean && !validSet.has(fkAntrean);
+                    });
+                    if (antreanTransaksiOffline.length !== sebelumFilter) {
+                        simpanAntreanOffline();
+                    }
+
                     fakturTerpilihSet.forEach(fk => {
                         if (!validSet.has(fk)) fakturTerpilihSet.delete(fk);
                     });
@@ -4547,6 +4587,9 @@ KEMBALI : Rp${FORMAT_IDR.format(kembali)}</pre>
             const fk = String(p.no_faktur || '').trim();
             if (!fk) return;
 
+            // CEK DUPLIKAT FAKTUR DI PALING ATAS
+            if (mapFaktur.has(fk)) return;
+
             const pelangganRaw = rapikanNamaTampilan(
                 String(p.pelanggan || 'Umum').replace(/\s*\[Antrean Offline\]$/i, '').trim() || 'Umum'
             );
@@ -4568,11 +4611,10 @@ KEMBALI : Rp${FORMAT_IDR.format(kembali)}</pre>
                     ketemuFakturAktif.sisa_hutang = Math.max(0, ketemuFakturAktif.total_nota - ketemuFakturAktif.bayar_awal);
                     ketemuFakturAktif.is_lunas = (ketemuFakturAktif.sisa_hutang <= 0);
                     ketemuFakturAktif.tanggal_terakhir = p.tanggal || ketemuFakturAktif.tanggal_terakhir;
+                    mapFaktur.set(fk, ketemuFakturAktif);
                     return;
                 }
             }
-
-            if (mapFaktur.has(fk)) return;
 
             const tambahanLokal = Number(piutangBayarLokalMap[fk]?.tambahan_bayar) || 0;
             const totalBayar = Math.min(totalRow, bayarRow + tambahanLokal);
@@ -5181,16 +5223,16 @@ LABA : ${document.getElementById('lapTotalLaba').innerText}</pre>
 
                 const hpp      = Math.round(numVal(r[iHpp]));
                 const eceran1  = Math.round(numVal(r[iHToko]));
-                const grosir1  = Math.round(numVal(r[iHPartai])) || eceran1;
-                const cabang1  = Math.round(numVal(r[iHCabang])) || grosir1;
+                const grosir1  = Math.round(numVal(r[iHPartai]));
+                const cabang1  = Math.round(numVal(r[iHCabang]));
 
                 const eceran2  = Math.round(numVal(r[iHToko2]));
-                const grosir2  = Math.round(numVal(r[iHPartai2])) || eceran2;
-                const cabang2  = Math.round(numVal(r[iHCabang2])) || grosir2;
+                const grosir2  = Math.round(numVal(r[iHPartai2]));
+                const cabang2  = Math.round(numVal(r[iHCabang2]));
 
                 const eceran3  = Math.round(numVal(r[iHToko3]));
-                const grosir3  = Math.round(numVal(r[iHPartai3])) || eceran3;
-                const cabang3  = Math.round(numVal(r[iHCabang3])) || grosir3;
+                const grosir3  = Math.round(numVal(r[iHPartai3]));
+                const cabang3  = Math.round(numVal(r[iHCabang3]));
 
                 const stokTotal = Math.round((numVal(r[iToko]) + numVal(r[iGudang])) * 10000) / 10000;
                 const stokMin   = Math.max(1, Math.round(numVal(r[iMinToko]) || 5));
