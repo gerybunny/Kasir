@@ -67,6 +67,23 @@
             display: block;
         }
 
+        .toast-keranjang {
+            position: fixed;
+            right: 14px;
+            bottom: 14px;
+            z-index: 1095;
+            background: #0f172a;
+            color: #fbbf24;
+            border: 1px solid #f59e0b;
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            box-shadow: 0 10px 25px rgba(15, 23, 42, 0.28);
+            display: none;
+            max-width: 320px;
+        }
+
         /* POPUP AUTOCOMPLETE PELANGGAN */
         .pelanggan-autocomplete-wrap {
             position: relative;
@@ -225,62 +242,97 @@
 
         /* FORMAT CETAK STRUK THERMAL 58MM */
         @media print {
-            @page {
-                size: 58mm auto;
-                margin: 0mm;
-            }
-            html, body {
-                width: 52mm !important;
-                height: auto !important;
-                min-height: 0 !important;
-                margin: 0 !important;
-                padding: 0 !important;
-                background: #fff !important;
-                overflow: visible !important;
-            }
-            #mainAppWrapper,
-            .modal,
-            .modal-backdrop {
-                display: none !important;
-            }
-            #areaStruk {
-                display: block !important;
-                position: static !important;
-                width: 50mm !important;
-                max-width: 52mm !important;
-                height: auto !important;
-                min-height: 0 !important;
-                margin: 0 !important;
-                padding: 1mm 1.5mm 3mm 1.5mm !important;
-                box-sizing: border-box !important;
-                font-family: 'Courier New', Courier, monospace !important;
-                font-size: 11px !important;
-                line-height: 1.2 !important;
-                font-weight: bold !important;
-                color: #000 !important;
-                background: #fff !important;
-            }
-            #areaStruk .struk-center {
-                text-align: center;
-                width: 100%;
-                display: block;
-                white-space: pre-wrap;
-                word-break: break-word;
-            }
-            #areaStruk pre.struk-left {
-                white-space: pre-wrap;
-                word-break: break-word;
-                text-align: left;
-                width: 100%;
-                margin: 0;
-                padding: 0;
-                font-family: 'Courier New', Courier, monospace;
-                font-size: 11px;
-                line-height: 1.2;
-                font-weight: bold;
-                color: #000;
-            }
-        }
+    @page {
+        size: 58mm auto;
+        margin: 0 !important;
+    }
+    html, body {
+        width: 58mm !important;
+        max-width: 58mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+        overflow: visible !important;
+    }
+    #mainAppWrapper,
+    .modal,
+    .modal-backdrop,
+    #toastKeranjang {
+        display: none !important;
+        visibility: hidden !important;
+    }
+    #areaStruk {
+        display: block !important;
+        visibility: visible !important;
+        width: 48mm !important;
+        max-width: 48mm !important;
+        margin: 0 auto !important;
+        padding: 1mm 0 0 !important;
+        box-sizing: border-box !important;
+        font-family: 'DejaVu Sans Mono', 'Liberation Mono', Consolas, 'Courier New', monospace !important;
+        font-size: 9.5px !important;
+        line-height: 1.15 !important;
+        letter-spacing: -0.35px !important;
+        font-weight: 700 !important;
+        font-variant-numeric: tabular-nums;
+        color: #000 !important;
+        background: #fff !important;
+        overflow: visible !important;
+    }
+    #areaStruk .struk-center {
+        display: block;
+        width: 100%;
+        text-align: center;
+        white-space: pre-wrap;
+        word-break: break-word;
+    }
+    #areaStruk .struk-garis-tipis,
+    #areaStruk .struk-garis-tipis2 {
+        width: 100%;
+        height: 0;
+        margin: 2px 0;
+    }
+    #areaStruk .struk-garis-tipis {
+        border-top: 1px dashed #000;
+    }
+    #areaStruk .struk-garis-tipis2 {
+        border-top: 1px solid #000;
+    }
+    #areaStruk pre.struk-left {
+        width: 100%;
+        margin: 0;
+        padding: 0;
+        text-align: left;
+        white-space: pre-wrap;
+        word-break: break-word;
+        font: inherit;
+    }
+    #areaStruk table.struk-tbl {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+    }
+    #areaStruk table.struk-tbl td {
+        padding: 0;
+        vertical-align: baseline;
+        font: inherit;
+    }
+    #areaStruk table.struk-tbl td.kiri {
+        text-align: left;
+        word-break: break-word;
+    }
+    #areaStruk table.struk-tbl td.kiri-indent {
+        padding-left: 2mm;
+        text-align: left;
+        word-break: break-word;
+    }
+    #areaStruk table.struk-tbl td.kanan {
+        width: 19mm;
+        padding-left: 1mm;
+        text-align: right;
+        white-space: nowrap;
+    }
+}
     </style>
 </head>
 <body>
@@ -506,10 +558,12 @@
                             </div>
                             <div class="row g-2 align-items-center">
                                 <div class="col-12">
-                                    <label class="form-label mb-0 small fw-bold">Kembalian</label>
+                                    <label id="lblKembalianAtauKurang" class="form-label mb-0 small fw-bold">Kembalian</label>
                                     <input type="text" id="txtKembalian" class="form-control form-control-sm fw-bold text-success bg-white" readonly value="Rp 0">
-                                </div>
+                                <div id="ketKurangBayar" class="small text-danger fw-bold mt-1 d-none"></div>
                             </div>
+                        </div>
+
                         </div>
 
                         <div class="d-grid gap-2">
@@ -714,7 +768,6 @@
             <div class="modal-header bg-dark text-white py-2">
                 <h6 class="modal-title fw-bold"><i class="fa-solid fa-boxes-stacked me-2"></i> Kelola Data Master Barang</h6>
                 <div class="d-flex align-items-center gap-2">
-                    <button type="button" class="btn btn-outline-light btn-sm py-0 px-2" onclick="backupBarangJsonLokal()"><i class="fa-solid fa-download me-1"></i> Backup JSON</button>
                     <button type="button" class="btn btn-outline-warning btn-sm py-0 px-2" onclick="kunciUlangMasterBarang()"><i class="fa-solid fa-lock me-1"></i> Kunci PIN</button>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
@@ -722,7 +775,7 @@
             <div class="modal-body">
                 <ul class="nav nav-tabs mb-3" role="tablist">
                     <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabFormBarang">Form & Daftar Barang</button></li>
-                    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabImportJson">Import JSON Massal</button></li>
+                    <li class="nav-item"><button class="nav-link text-primary fw-bold" data-bs-toggle="tab" data-bs-target="#tabRestoreXlsx"><i class="fa-solid fa-file-excel me-1"></i> Restore .XLSX</button></li>
                     <li class="nav-item"><button class="nav-link text-success fw-bold" data-bs-toggle="tab" data-bs-target="#tabRestoreSql"><i class="fa-solid fa-file-arrow-up me-1"></i> Restore SQL & Auto Convert XLSX</button></li>
                 </ul>
 
@@ -743,7 +796,7 @@
                                 <div class="col-md-2"><input type="text" id="fKategori" class="form-control form-control-sm" placeholder="Kategori"></div>
                                 <div class="col-md-1"><input type="text" id="fSatBeli" class="form-control form-control-sm" placeholder="Sat Beli" value="DUS"></div>
                                 <div class="col-md-1"><input type="text" id="fSatJual" class="form-control form-control-sm" placeholder="Sat Jual" value="PCS"></div>
-                                <div class="col-md-1"><input type="number" step="any" id="fIsi" class="form-control form-control-sm" placeholder="Isi" value="1"></div>
+                                <div class="col-md-1"><input type="number" step="any" id="fIsi" class="form-control form-control-sm" placeholder="Isi" value="12" oninput="document.getElementById('fIsiDus').value = this.value"></div>
                                 <div class="col-md-1"><input type="number" step="any" id="fStok" class="form-control form-control-sm" placeholder="Stok" value="0"></div>
 
                                 <div class="col-md-2"><label class="form-label mb-0" style="font-size:11px;">Modal Terkecil (HPP)</label><input type="number" id="fHBeli" class="form-control form-control-sm" placeholder="HPP"></div>
@@ -754,7 +807,7 @@
                                     <label class="form-label mb-0" style="font-size:11px;">Satuan & Isi Terbanyak</label>
                                     <div class="input-group input-group-sm">
                                         <input type="text" id="fSatDus" class="form-control" placeholder="DUS" value="DUS">
-                                        <input type="number" step="any" id="fIsiDus" class="form-control" placeholder="Isi" value="12">
+                                        <input type="number" step="any" id="fIsiDus" class="form-control" placeholder="Isi" value="12" oninput="document.getElementById('fIsi').value = this.value">
                                     </div>
                                 </div>
                                 <div class="col-md-2"><label class="form-label mb-0" style="font-size:11px;">Stok Min</label><input type="number" step="any" id="fStokMin" class="form-control form-control-sm" placeholder="Min" value="5"></div>
@@ -811,10 +864,28 @@
                         </div>
                     </div>
 
-                    <div class="tab-pane fade" id="tabImportJson">
-                        <p class="small text-muted">Tempel array JSON barang di bawah untuk import banyak data sekaligus ke Google Sheets:</p>
-                        <textarea id="txtJsonImport" class="form-control font-monospace mb-2" rows="8"></textarea>
-                        <button class="btn btn-success btn-sm fw-bold" onclick="prosesImportJson()"><i class="fa-solid fa-file-import me-1"></i> Import ke Google Sheets</button>
+                    <div class="tab-pane fade" id="tabRestoreXlsx">
+                        <div class="alert alert-primary py-2 small mb-2">
+                            <i class="fa-solid fa-circle-info me-1"></i>
+                            Pilih file <b>.XLSX / .XLS</b> (misalnya hasil konversi <code>*_google_sheets.xlsx</code>). Data akan dimuat ke tabel preview di bawah, lalu bisa langsung di-restore ke Google Sheets.
+                        </div>
+
+                        <div class="row g-2 align-items-end mb-2">
+                            <div class="col-md-5">
+                                <label class="form-label small fw-bold mb-1">1. Pilih File Excel (.XLSX / .XLS)</label>
+                                <input type="file" id="xlsxRestoreFile" class="form-control form-control-sm" accept=".xlsx,.xls" onchange="bacaFileXlsxRestore(event)">
+                            </div>
+                            <div class="col-md-7 small text-muted">
+                                Setelah file terbaca, cek data di tabel <b>Preview Kolom Google Sheets</b> (di tab Restore SQL), lalu klik tombol <b>Restore ke Google Sheets</b> di sana.
+                            </div>
+                        </div>
+
+                        <div id="xlsxRestoreStatus" class="small fw-bold text-primary mb-2">Belum ada file .XLSX dipilih.</div>
+                        <div class="d-flex flex-wrap gap-2 mt-2">
+                            <button type="button" class="btn btn-success btn-sm fw-bold" onclick="backupBarangXlsx()">
+                                <i class="fa-solid fa-download me-1"></i> Backup Master Barang (.XLSX)
+                            </button>
+                        </div>
                     </div>
 
                     <div class="tab-pane fade" id="tabRestoreSql">
@@ -1148,6 +1219,27 @@
     </div>
 </div>
 
+<!-- MODAL GANTI ID PERANGKAT -->
+<div class="modal fade" id="modalDeviceId" tabindex="-1">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-dark text-white py-2">
+                <h6 class="modal-title fw-bold"><i class="fa-solid fa-desktop me-2 text-warning"></i> ID Perangkat</h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <label class="form-label small text-muted mb-1">Contoh: <b>PC1, PC2, HP1, HP2</b></label>
+                <input type="text" id="txtInputDeviceId" class="form-control form-control-sm text-center fw-bold text-uppercase font-monospace mb-2" maxlength="15" placeholder="PC1" onkeydown="if(event.key==='Enter'){event.preventDefault();simpanDeviceIdManual();}">
+                <div class="d-grid">
+                    <button type="button" class="btn btn-warning btn-sm fw-bold" onclick="simpanDeviceIdManual()">
+                        <i class="fa-solid fa-check me-1"></i> Simpan ID Perangkat
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- AREA STRUK THERMAL 58MM -->
 <div id="areaStruk" style="display:none;"></div>
 
@@ -1178,6 +1270,7 @@
     let fokusKolomNavigasi = 'katalog';
     let modeJual = 'Eceran';
     let notaTerakhirData = null;
+    let modeRevisiNoFaktur = null; // Jika terisi no_faktur, simpan ulang akan mengganti faktur tersebut
     let masterBarangTerbuka = false;
     let aksiPinPending = null;
     let targetBayarPiutangAktif = null;
@@ -1234,19 +1327,39 @@
 
     function ubahDeviceIdManual() {
         const saatIni = getDeviceId();
-        const baru = prompt(
-            'Masukkan ID unik perangkat ini (contoh: PC1, PC2, PC3, HP1, HP2).\n' +
-            'Digunakan agar nomor faktur & antrean offline tidak bentrok antarperangkat:',
-            saatIni
-        );
-        if (baru === null) return;
-        const bersih = String(baru).trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+        const modalEl = document.getElementById('modalDeviceId');
+        const inp = document.getElementById('txtInputDeviceId');
+        if (!modalEl || !inp) return;
+
+        inp.value = saatIni;
+        const inst = bootstrap.Modal.getOrCreateInstance(modalEl);
+        const onShown = function() {
+            modalEl.removeEventListener('shown.bs.modal', onShown);
+            inp.focus();
+            inp.select();
+        };
+        modalEl.addEventListener('shown.bs.modal', onShown);
+        inst.show();
+    }
+
+    function simpanDeviceIdManual() {
+        const inp = document.getElementById('txtInputDeviceId');
+        const modalEl = document.getElementById('modalDeviceId');
+        if (!inp) return;
+
+        const bersih = String(inp.value || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
         if (!bersih) {
+            inp.focus();
             return;
         }
+
         localStorage.setItem(STORAGE_DEVICE_ID_KEY, bersih);
         perbaruiTampilanDeviceId();
         buatNoFaktur();
+
+        const inst = bootstrap.Modal.getInstance(modalEl);
+        if (inst) inst.hide();
+        setStatus(`<i class="fa-solid fa-desktop me-1"></i> ID: ${bersih}`, 'info');
     }
 
     function normalisasiNamaPelanggan(nama) {
@@ -1842,6 +1955,54 @@
         perbaruiUiAntreanOffline();
     }
 
+    function backupBarangXlsx() {
+        if (!masterBarang.length) {
+            setStatus('<i class="fa-solid fa-circle-exclamation me-1"></i> Data Kosong', 'warning');
+            return;
+        }
+
+        if (typeof XLSX === 'undefined') {
+            setStatus('<i class="fa-solid fa-triangle-exclamation me-1"></i> SheetJS Belum Siap', 'danger');
+            return;
+        }
+
+        const rows = masterBarang.map(b => ({
+            id_barang: b.id_barang ?? '',
+            nama_barang: b.nama_barang ?? '',
+            kategori: b.kategori ?? '',
+            satuan_beli: b.satuan_beli ?? '',
+            satuan_jual: b.satuan_jual ?? 'PCS',
+            isi: parseAngkaDesimal(b.isi, 1, 0.001),
+            harga_beli: Number(b.harga_beli) || 0,
+            harga_eceran: Number(b.harga_eceran) || 0,
+            harga_grosir: Number(b.harga_grosir) || 0,
+            harga_cabang: Number(b.harga_cabang) || 0,
+            stok: parseAngkaDesimal(b.stok, 0, -999999),
+            stok_min: parseAngkaDesimal(b.stok_min, 5, 0),
+            satuan_dus: b.satuan_dus ?? '',
+            isi_dus: parseAngkaDesimal(b.isi_dus || b.isi, 1, 0.001),
+            harga_eceran_2: Number(b.harga_eceran_2) || 0,
+            harga_grosir_2: Number(b.harga_grosir_2) || 0,
+            harga_cabang_2: Number(b.harga_cabang_2) || 0,
+            satuan_paket: b.satuan_paket ?? '',
+            isi_paket: parseAngkaDesimal(b.isi_paket, 1, 0.001),
+            harga_eceran_3: Number(b.harga_eceran_3) || 0,
+            harga_grosir_3: Number(b.harga_grosir_3) || 0,
+            harga_cabang_3: Number(b.harga_cabang_3) || 0
+        }));
+
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.json_to_sheet(rows);
+        XLSX.utils.book_append_sheet(wb, ws, 'barang');
+
+        const now = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        const namaFile = `backup_master_barang_${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}.xlsx`;
+
+        XLSX.writeFile(wb, namaFile);
+        setStatus('<i class="fa-solid fa-file-excel me-1"></i> Backup .XLSX', 'success');
+    }
+
     function backupBarangJsonLokal() {
         if (!masterBarang.length) {
             return;
@@ -1911,11 +2072,21 @@
         }
     }
 
-    function cetakTeksThermal(kontenStruk, isHtml = false) {
+        // Helper membuat baris 32 karakter rata kiri-kanan untuk Bluetooth Android (58mm)
+    function formatBaris32(kiri, kanan, lebar = 32) {
+        const sKiri = String(kiri || '');
+        const sKanan = String(kanan || '');
+        const spasi = Math.max(1, lebar - sKiri.length - sKanan.length);
+        return sKiri + ' '.repeat(spasi) + sKanan;
+    }
+
+    function cetakTeksThermal(kontenStruk, isHtml = false, teksBluetoothOverride = '') {
         if (typeof AndroidPanel !== 'undefined' && AndroidPanel.cetakBluetooth) {
-            const teksPolos = isHtml
-                ? kontenStruk.replace(/<[^>]+>/g, '\n').replace(/\n{3,}/g, '\n\n').trim() + '\n\n\n'
-                : kontenStruk;
+            const teksPolos = teksBluetoothOverride
+                ? teksBluetoothOverride.trim() + '\n\n\n'
+                : (isHtml
+                    ? kontenStruk.replace(/<[^>]+>/g, '\n').replace(/\n{3,}/g, '\n\n').trim() + '\n\n\n'
+                    : kontenStruk);
             AndroidPanel.cetakBluetooth(teksPolos);
             return;
         }
@@ -2704,14 +2875,11 @@
         if (idx === -1) return;
 
         if (keranjang.length > 0) {
-            const konfirm = confirm('Keranjang yang sedang aktif masih ada isinya. Tunda dulu keranjang saat ini sebelum memuat transaksi tertunda?');
-            if (konfirm) {
-                tundaTransaksiAktif();
-                const idxBaru = transaksiTertunda.findIndex(t => t.id === idHold);
-                if (idxBaru === -1) return;
-                terapkanTransaksiTertunda(idxBaru);
-                return;
-            }
+        tundaTransaksiAktif();
+            const idxBaru = transaksiTertunda.findIndex(t => t.id === idHold);
+            if (idxBaru === -1) return;
+            terapkanTransaksiTertunda(idxBaru);
+            return;
         }
 
         terapkanTransaksiTertunda(idx);
@@ -2743,7 +2911,6 @@
     }
 
     function hapusTransaksiTertunda(idHold) {
-        if (!confirm('Hapus/batalkan transaksi tertunda ini?')) return;
         transaksiTertunda = transaksiTertunda.filter(t => t.id !== idHold);
         simpanStorageTertunda();
         renderTransaksiTertunda();
@@ -3678,49 +3845,46 @@
     }
 
     function tambahKeKeranjang(idBarang) {
-        const brg = masterBarang.find(b => String(b.id_barang) === String(idBarang));
+        const idClean = String(idBarang || '').trim();
+        const idLower = idClean.toLowerCase();
+        const brg = masterBarang.find(b => String(b.id_barang || '').trim().toLowerCase() === idLower);
         if (!brg) return -1;
 
         const stokTersedia = Number(brg.stok) || 0;
         const info = ambilInfoHargaDanPotong(brg, modeJual, 'Satuan');
 
         const idxAda = keranjang.findIndex(k =>
-            !k.is_custom &&
-            String(k.id_barang) === String(idBarang) &&
-            (k.tingkat || 'Satuan') === 'Satuan' &&
-            Number(k.pengali_stok) === Number(info.pengali) &&
-            Number(k.harga_satuan) === Number(info.harga) &&
-            (Number(k.dsc_rp) || 0) === 0
+            !k.is_custom && String(k.id_barang || '').trim().toLowerCase() === idLower
         );
 
         let qtyBaru = 1;
         let idxTarget = idxAda;
+
         if (idxAda !== -1) {
             const ada = keranjang[idxAda];
-            qtyBaru = Math.round((parseAngkaDesimal(ada.jumlah, 0, 0) + 1) * 10000) / 10000;
-            ada.jumlah = qtyBaru;
-            ada.harga_satuan = info.harga;
-            ada.pengali_stok = info.pengali;
-            ada.satuan_label = info.satuanLabel;
-            ada.subtotal = hitungSubtotalItem(ada);
-        } else {
-            const itemBaru = {
-                id_barang: brg.id_barang,
-                nama_barang: brg.nama_barang,
-                jumlah: 1,
-                harga_satuan: info.harga,
-                dsc_rp: 0,
-                diskon_rp: 0,
-                subtotal: info.harga,
-                pengali_stok: info.pengali,
-                satuan_label: info.satuanLabel,
-                tingkat: 'Satuan',
-                is_custom: false
-            };
-            itemBaru.subtotal = hitungSubtotalItem(itemBaru);
-            keranjang.push(itemBaru);
-            idxTarget = keranjang.length - 1;
+            qtyBaru = parseAngkaDesimal(ada.jumlah, 1, 0.001);
+            renderKeranjang();
+            tampilkanNotifKeranjang(`${ada.nama_barang}, SUDAH ADA..`);
+            fokusDanScrollBarisKeranjang(idxAda, true);
+            return idxAda;
         }
+
+        const itemBaru = {
+            id_barang: brg.id_barang,
+            nama_barang: brg.nama_barang,
+            jumlah: 1,
+            harga_satuan: info.harga,
+            dsc_rp: 0,
+            diskon_rp: 0,
+            subtotal: info.harga,
+            pengali_stok: info.pengali,
+            satuan_label: info.satuanLabel,
+            tingkat: 'Satuan',
+            is_custom: false
+        };
+        itemBaru.subtotal = hitungSubtotalItem(itemBaru);
+        keranjang.push(itemBaru);
+        idxTarget = keranjang.length - 1;
 
         idxKeranjangAktif = idxTarget;
 
@@ -3930,6 +4094,39 @@
         renderKeranjang();
     }
 
+    let timerToastKeranjang = null;
+
+    function tampilkanNotifKeranjang(pesan) {
+        const el = document.getElementById('toastKeranjang');
+        if (el) {
+            el.innerHTML = `<i class="fa-solid fa-circle-info me-1"></i> ${pesan}`;
+            el.style.display = 'block';
+            clearTimeout(timerToastKeranjang);
+            timerToastKeranjang = setTimeout(() => {
+                el.style.display = 'none';
+            }, 1800);
+        }
+        if (typeof AndroidPanel !== 'undefined' && AndroidPanel.showToast) {
+            AndroidPanel.showToast(pesan);
+        }
+    }
+
+    function fokusDanScrollBarisKeranjang(idx, pilihQty = true) {
+        if (idx < 0 || idx >= keranjang.length) return;
+        idxKeranjangAktif = idx;
+        setFokusKolomNavigasi('keranjang');
+        sorotBarisKeranjang();
+
+        const wrap = document.getElementById('wrapCartScroll');
+        const row = document.querySelector(`#tbodyKeranjang tr:nth-child(${idx + 1})`);
+        if (wrap && row) {
+            row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        if (pilihQty) {
+            fokusKeQtyKeranjang(idx, 120);
+        }
+    }
+
     function hapusKeranjang(idx) {
         if (idx < 0 || idx >= keranjang.length) return;
         keranjang.splice(idx, 1);
@@ -3977,14 +4174,18 @@
                 selMetode.value = 'Tempo/Piutang';
                 perbaruiInfoPelangganTerpilih();
             }
-            if (lblKembali) lblKembali.innerText = 'Kurang Bayar';
+            if (lblKembali) lblKembali.innerText = 'Kurang';
             inpKembali.className = 'form-control form-control-sm fw-bold text-danger bg-danger-subtle border-danger';
-            inpKembali.value = 'Rp 0';
+            inpKembali.value = 'Rp ' + FORMAT_IDR.format(kurang);
             if (ketKurang) {
-                ketKurang.classList.remove('d-none');
-                ketKurang.innerHTML = `<i class="fa-solid fa-circle-exclamation me-1"></i> Kurang: Rp ${FORMAT_IDR.format(kurang)} (Otomatis Piutang)`;
+                ketKurang.classList.add('d-none');
+                ketKurang.innerHTML = '';
             }
         } else {
+            if (total > 0 && bayar >= total && selMetode && selMetode.value === 'Tempo/Piutang') {
+                selMetode.value = 'Cash';
+                perbaruiInfoPelangganTerpilih();
+            }
             if (lblKembali) lblKembali.innerText = 'Kembalian';
             inpKembali.className = 'form-control form-control-sm fw-bold text-success bg-white';
             inpKembali.value = 'Rp ' + FORMAT_IDR.format(selisih > 0 ? selisih : 0);
@@ -4101,11 +4302,23 @@
         const namaToko = 'TOKO BP. AMAN';
         const subJudulToko = 'sembako - pulsa - PPOB';
         const alamatToko = 'Tegal Badak - Bekasi';
+        const garisTebal = '==========================';
+        const garisTipis = '--------------------------';
 
-        let rincianBarang = "";
+        const barisStrukHtml = (kiri, kanan, indent = false) => `
+            <table class="struk-tbl">
+                <tr>
+                    <td class="${indent ? 'kiri-indent' : 'kiri'}">${kiri}</td>
+                    <td class="kanan">${kanan}</td>
+                </tr>
+            </table>
+        `;
+
+        let rincianHtml = '';
+        let rincianBt = '';
+
         if (Array.isArray(data.items) && data.items.length > 0) {
-            data.items.forEach((i, idx) => {
-                const noUrut = idx + 1;
+            data.items.forEach((i) => {
                 const namaBrg = i.nama_barang || i.nama || '-';
                 const jml = parseAngkaDesimal(i.jumlah, 0, 0);
                 const hrg = Number(i.harga_satuan || i.harga || 0);
@@ -4121,43 +4334,89 @@
                     infoSatIsi = ` [isi ${formatQtyTampil(pengali)}]`;
                 }
 
-                rincianBarang += `${noUrut}. ${namaBrg}${infoSatIsi}\n   ${formatQtyTampil(jml)}x${FORMAT_IDR.format(hrg)} = Rp${FORMAT_IDR.format(sub)}\n`;
+                const satSingkat = (satLbl && satLbl !== 'CUSTOM') ? ` ${satLbl}` : '';
+                const kolKiri = `${formatQtyTampil(jml)}${satSingkat} x ${FORMAT_IDR.format(hrg)}`;
+                const kolKanan = FORMAT_IDR.format(sub);
+
+                // Versi HTML (Browser Print - nama rata kiri penuh, hitungan menjorok ke dalam)
+                rincianHtml += `
+                    <div style="margin-top: 2px;">${namaBrg}${infoSatIsi}</div>
+                    ${barisStrukHtml(kolKiri, kolKanan, true)}
+                `;
                 if (dscItem > 0) {
-                    rincianBarang += `   (Potongan: -Rp${FORMAT_IDR.format(dscItem)})\n`;
+                    rincianHtml += barisStrukHtml('(Potongan)', '-' + FORMAT_IDR.format(dscItem), true);
+                }
+
+                // Versi Bluetooth Android (32 kolom)
+                rincianBt += `${namaBrg}${infoSatIsi}\n`;
+                rincianBt += formatBaris32('  ' + kolKiri, kolKanan) + '\n';
+                if (dscItem > 0) {
+                    rincianBt += formatBaris32('  (Potongan)', '-' + FORMAT_IDR.format(dscItem)) + '\n';
                 }
             });
         } else {
-            rincianBarang = "(Rincian item kosong)\n";
+            rincianHtml = '<div>(Rincian item kosong)</div>';
+            rincianBt = '(Rincian item kosong)\n';
         }
 
-        const barisDiskon = diskon > 0 ? `DISKON  : -Rp${FORMAT_IDR.format(diskon)}\n` : '';
-        const barisBayarStatus = kurang > 0
-            ? `BAYAR   : Rp${FORMAT_IDR.format(bayar)}\nKURANG  : Rp${FORMAT_IDR.format(kurang)}`
-            : `BAYAR   : Rp${FORMAT_IDR.format(bayar)}\nKEMBALI : Rp${FORMAT_IDR.format(kembali)}`;
-        const garisTebal = '==========================';
-        const garisTipis = '--------------------------';
+        // Ringkasan total (kiri tanpa indent supaya sejajar tepi kiri)
+        let ringkasanHtml = barisStrukHtml('SUBTOTAL :', 'Rp' + FORMAT_IDR.format(subtotal), false);
+        let ringkasanBt = formatBaris32('SUBTOTAL :', 'Rp' + FORMAT_IDR.format(subtotal)) + '\n';
+
+        if (diskon > 0) {
+            ringkasanHtml += barisStrukHtml('DISKON   :', '-Rp' + FORMAT_IDR.format(diskon), false);
+            ringkasanBt += formatBaris32('DISKON   :', '-Rp' + FORMAT_IDR.format(diskon)) + '\n';
+        }
+
+        ringkasanHtml += barisStrukHtml('TOTAL    :', 'Rp' + FORMAT_IDR.format(total), false);
+        ringkasanHtml += barisStrukHtml('BAYAR    :', 'Rp' + FORMAT_IDR.format(bayar), false);
+        ringkasanBt += formatBaris32('TOTAL    :', 'Rp' + FORMAT_IDR.format(total)) + '\n';
+        ringkasanBt += formatBaris32('BAYAR    :', 'Rp' + FORMAT_IDR.format(bayar)) + '\n';
+
+        if (kurang > 0) {
+            ringkasanHtml += barisStrukHtml('KURANG   :', 'Rp' + FORMAT_IDR.format(kurang), false);
+            ringkasanBt += formatBaris32('KURANG   :', 'Rp' + FORMAT_IDR.format(kurang));
+        } else {
+            ringkasanHtml += barisStrukHtml('KEMBALI  :', 'Rp' + FORMAT_IDR.format(kembali), false);
+            ringkasanBt += formatBaris32('KEMBALI  :', 'Rp' + FORMAT_IDR.format(kembali));
+        }
 
         const htmlStruk = `
             <div class="struk-center" style="font-size: 13px;">${namaToko}</div>
             <div class="struk-center">${subJudulToko}</div>
             <div class="struk-center">${alamatToko}</div>
-            <div class="struk-center">${garisTebal}</div>
+            <div class="struk-garis-tipis"></div>
             <pre class="struk-left">No  : ${data.trx.no_faktur || '-'}
 Tgl : ${formatTanggalNota(data.trx.tanggal)}
 Plg : ${data.trx.pelanggan || 'Umum'}
 Byr : ${data.trx.metode || 'Cash'}</pre>
-            <div class="struk-center">${garisTipis}</div>
-            <pre class="struk-left">${rincianBarang.trimEnd()}</pre>
-            <div class="struk-center">${garisTipis}</div>
-            <pre class="struk-left">SUBTOT  : Rp${FORMAT_IDR.format(subtotal)}
-${barisDiskon}TOTAL   : Rp${FORMAT_IDR.format(total)}
-${barisBayarStatus}</pre>
-            <div class="struk-center">${garisTebal}</div>
+            <div class="struk-garis-tipis"></div>
+            ${rincianHtml}
+            <div class="struk-garis-tipis2"></div>
+            ${ringkasanHtml}
+            <div class="struk-garis-tipis"></div>
             <div class="struk-center">Hatur Nuhun Tos Balanja</div>
-            <div class="struk-center">${garisTebal}</div>
+            <div class="struk-garis-tipis"></div>
         `;
 
-        cetakTeksThermal(htmlStruk, true);
+        const teksStrukBt =
+`${namaToko}
+${subJudulToko}
+${alamatToko}
+${garisTebal}
+No  : ${data.trx.no_faktur || '-'}
+Tgl : ${formatTanggalNota(data.trx.tanggal)}
+Plg : ${data.trx.pelanggan || 'Umum'}
+Byr : ${data.trx.metode || 'Cash'}
+${garisTipis}
+${rincianBt.trimEnd()}
+${garisTipis}
+${ringkasanBt}
+${garisTebal}
+Hatur Nuhun Tos Balanja
+${garisTebal}`;
+
+        cetakTeksThermal(htmlStruk, true, teksStrukBt);
     }
 
     function cetakNotaTerakhir() {
@@ -4169,15 +4428,28 @@ ${barisBayarStatus}</pre>
 
     function setupDatabase() {
         if (!navigator.onLine) {
+            setStatus('<i class="fa-solid fa-plane-slash me-1"></i> Offline', 'danger');
             return;
         }
-        if (!confirm('Buat & rapikan tab serta struktur kolom database di Google Sheets?')) return;
+
+        setStatus('<i class="fa-solid fa-spinner fa-spin me-1"></i> Setup Sheet...', 'warning');
+
         fetch(WEB_APP_URL, {
             method: 'POST',
             body: JSON.stringify({ action: 'setupDatabase' })
         })
         .then(res => res.json())
-        .catch(() => {});
+        .then(res => {
+            if (res && res.status === 'success') {
+                setStatus('<i class="fa-solid fa-circle-check me-1"></i> Sheet Siap', 'success');
+                loadBarang(false);
+            } else {
+                setStatus('<i class="fa-solid fa-triangle-exclamation me-1"></i> Setup Gagal', 'danger');
+            }
+        })
+        .catch(() => {
+            setStatus('<i class="fa-solid fa-triangle-exclamation me-1"></i> Gagal Konek', 'danger');
+        });
     }
 
     function renderTabelMaster() {
@@ -4287,6 +4559,7 @@ ${barisBayarStatus}</pre>
         }
         const b = masterBarang.find(item => String(item.id_barang) === String(id));
         if (!b) return;
+        const nilaiIsi = b.isi_dus || b.isi || 12;
         document.getElementById('isEditBarang').value = '1';
         document.getElementById('judulFormBarang').innerText = 'Edit Barang: ' + b.nama_barang;
         document.getElementById('fIdBarang').value = b.id_barang;
@@ -4295,7 +4568,7 @@ ${barisBayarStatus}</pre>
         document.getElementById('fKategori').value = b.kategori || '';
         document.getElementById('fSatBeli').value = b.satuan_beli || 'DUS';
         document.getElementById('fSatJual').value = b.satuan_jual || 'PCS';
-        document.getElementById('fIsi').value = b.isi || 1;
+        document.getElementById('fIsi').value = nilaiIsi;
         document.getElementById('fHBeli').value = b.harga_beli || 0;
         document.getElementById('fHEceran').value = b.harga_eceran || 0;
         document.getElementById('fHGrosir').value = b.harga_grosir || 0;
@@ -4303,7 +4576,7 @@ ${barisBayarStatus}</pre>
         document.getElementById('fStok').value = b.stok || 0;
         document.getElementById('fStokMin').value = b.stok_min || 5;
         document.getElementById('fSatDus').value = b.satuan_dus || 'DUS';
-        document.getElementById('fIsiDus').value = b.isi_dus || b.isi || 1;
+        document.getElementById('fIsiDus').value = nilaiIsi;
         document.getElementById('fHEceran2').value = b.harga_eceran_2 || 0;
         document.getElementById('fHGrosir2').value = b.harga_grosir_2 || 0;
         document.getElementById('fHCabang2').value = b.harga_cabang_2 || 0;
@@ -4320,21 +4593,20 @@ ${barisBayarStatus}</pre>
             return;
         }
         if (!navigator.onLine) {
-            return;
+        return;
         }
-        if (!confirm('Hapus barang dengan kode ' + id + '?')) return;
         fetch(WEB_APP_URL, {
             method: 'POST',
             body: JSON.stringify({ action: 'hapusBarang', id_barang: id })
         })
         .then(res => res.json())
         .then(res => {
-            if (res.status === 'success') loadBarang(false);
+        if (res.status === 'success') loadBarang(false);
         })
         .catch(() => {});
     }
 
-    function resetFormBarang() {
+        function resetFormBarang() {
         document.getElementById('isEditBarang').value = '0';
         document.getElementById('judulFormBarang').innerText = 'Tambah Barang Baru';
         document.getElementById('fIdBarang').value = '';
@@ -4343,7 +4615,7 @@ ${barisBayarStatus}</pre>
         document.getElementById('fKategori').value = '';
         document.getElementById('fSatBeli').value = 'DUS';
         document.getElementById('fSatJual').value = 'PCS';
-        document.getElementById('fIsi').value = '1';
+        document.getElementById('fIsi').value = '12';
         document.getElementById('fHBeli').value = '';
         document.getElementById('fHEceran').value = '';
         document.getElementById('fHGrosir').value = '';
@@ -4574,6 +4846,7 @@ ${barisBayarStatus}</pre>
                     <td class="text-end fw-bold ${clsLaba}">Rp ${FORMAT_IDR.format(labaRow)}</td>
                     <td class="text-center text-nowrap">
                         <div class="d-inline-flex gap-1">
+                            <button type="button" class="btn btn-warning btn-sm py-0 px-2 fw-bold" title="Buka struk ke keranjang untuk tambah/edit barang" onclick="bukaStrukKeKeranjang('${p.no_faktur}', true)"><i class="fa-solid fa-cart-plus"></i></button>
                             <button type="button" class="btn btn-outline-dark btn-sm py-0 px-2" onclick="lihatDetailFaktur('${p.no_faktur}')">Item</button>
                             <button type="button" class="btn btn-primary btn-sm py-0 px-2" title="Print Ulang Nota" onclick="printUlangRiwayat('${p.no_faktur}')"><i class="fa-solid fa-print"></i></button>
                             <button type="button" class="btn btn-danger btn-sm py-0 px-2" title="Hapus Riwayat (Pakai PIN)" onclick="mintaHapusRiwayatDenganPin('${p.no_faktur}')"><i class="fa-solid fa-trash"></i></button>
@@ -5068,6 +5341,77 @@ ${barisBayarStatus}</pre>
         cetakNota({ trx: trx, items: items });
     }
 
+    function bukaStrukKeKeranjang(noFaktur) {
+        const fk = String(noFaktur || '').trim();
+        const trx = laporanPenjualanData.find(p => String(p.no_faktur || '').trim() === fk);
+        if (!trx) return;
+
+        if (keranjang.length > 0) {
+            tundaTransaksiAktif();
+        }
+
+        const detailItems = laporanDetailData.filter(d => String(d.no_faktur || '').trim() === fk);
+
+        if (trx.mode_jual && ['Eceran', 'Grosiran', 'Cabang'].includes(trx.mode_jual)) {
+            setModeJual(trx.mode_jual);
+        }
+
+        keranjang = detailItems.map(d => {
+            const kode = String(d.id_barang || '').trim();
+            const isCustomPure = !kode || kode.startsWith('CUSTOM-');
+            const brg = !isCustomPure
+                ? masterBarang.find(b => String(b.id_barang).toLowerCase() === kode.toLowerCase())
+                : null;
+
+            const qty = parseAngkaDesimal(d.jumlah, 1, 0.001);
+            const harga = Number(d.harga_satuan || d.harga || 0);
+            const dscRp = Math.max(0, Number(d.dsc_rp || d.diskon_rp || 0));
+            const pengali = parseAngkaDesimal(d.pengali_stok || (brg ? (brg.isi || 1) : 1), 1, 0);
+            const satLabel = String(d.satuan || d.satuan_label || (brg ? brg.satuan_jual : 'PCS') || 'PCS').trim();
+            const sub = d.subtotal !== undefined && d.subtotal !== null
+                ? Number(d.subtotal)
+                : Math.max(0, Math.round(qty * harga - dscRp));
+
+            return {
+                id_barang: kode || ('CUSTOM-' + Date.now().toString().slice(-6)),
+                nama_barang: d.nama_barang || (brg ? brg.nama_barang : 'Item'),
+                jumlah: qty,
+                harga_satuan: harga,
+                dsc_rp: dscRp,
+                diskon_rp: dscRp,
+                subtotal: sub,
+                pengali_stok: isCustomPure ? 0 : pengali,
+                satuan_label: isCustomPure ? 'CUSTOM' : satLabel,
+                tingkat: isCustomPure ? 'Custom' : 'Satuan',
+                is_custom: isCustomPure
+            };
+        });
+
+        idxKeranjangAktif = keranjang.length ? keranjang.length - 1 : -1;
+        modeRevisiNoFaktur = fk;
+        document.getElementById('txtFaktur').value = fk;
+
+        const plg = String(trx.pelanggan || '').trim();
+        document.getElementById('txtPelanggan').value = (plg && plg.toLowerCase() !== 'umum') ? plg : '';
+        perbaruiInfoPelangganTerpilih();
+
+        if (trx.metode) {
+            document.getElementById('selMetode').value = trx.metode;
+        }
+
+        const diskonFaktur = Number(trx.diskon_rp) || 0;
+        document.getElementById('txtDiskonRp').value = diskonFaktur > 0 ? diskonFaktur : '';
+        document.getElementById('txtBayar').value = '';
+
+        const modalLapEl = document.getElementById('modalLaporan');
+        const instLap = bootstrap.Modal.getInstance(modalLapEl);
+        if (instLap) instLap.hide();
+
+        setStatus(`<i class="fa-solid fa-pen-to-square me-1"></i> Revisi ${fk}`, 'warning');
+        renderKeranjang();
+        fokusKeKolomPencarian(60);
+    }
+
     function exportLaporanXlsx() {
         if (!laporanFilteredRows.length) {
             return;
@@ -5093,8 +5437,8 @@ ${barisBayarStatus}</pre>
             daftarFakturTeks += `${p.no_faktur} (${p.pelanggan || 'Umum'})\n Omzet: Rp${FORMAT_IDR.format(Number(p.total || 0))}\n Laba : Rp${FORMAT_IDR.format(Number(p.laba || 0))}\n`;
         });
 
-        const garisTebal = '============================';
-        const garisTipis = '----------------------------';
+        const garisTebal = '==========================';
+        const garisTipis = '--------------------------';
 
         const htmlLaporan = `
             <div class="struk-center">${garisTebal}</div>
@@ -5174,6 +5518,151 @@ LABA : ${document.getElementById('lapTotalLaba').innerText}</pre>
             }
         }
         return rows;
+    }
+    
+    async function bacaFileXlsxRestore(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const statusEl = document.getElementById('xlsxRestoreStatus');
+        const sqlStatusEl = document.getElementById('sqlRestoreStatus');
+        const tbodyPreview = document.getElementById('tbodyPreviewSql');
+        const btnRestore = document.getElementById('btnEksekusiRestoreSql');
+        const btnXlsx = document.getElementById('btnDownloadXlsxSaja');
+
+        if (typeof XLSX === 'undefined') {
+            if (statusEl) {
+                statusEl.className = 'small fw-bold text-danger mb-2';
+                statusEl.innerText = 'Library SheetJS (XLSX) belum termuat.';
+            }
+            return;
+        }
+
+        if (btnRestore) btnRestore.disabled = true;
+        if (btnXlsx) btnXlsx.disabled = true;
+        if (statusEl) {
+            statusEl.className = 'small fw-bold text-warning mb-2';
+            statusEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Membaca file Excel...';
+        }
+
+        try {
+            const buffer = await file.arrayBuffer();
+            const wb = XLSX.read(buffer, { type: 'array' });
+
+            // Prioritaskan sheet bernama "barang" (case-insensitive), jika tidak ada pakai sheet pertama
+            const namaSheet = wb.SheetNames.find(n => String(n).trim().toLowerCase() === 'barang') || wb.SheetNames[0];
+            const ws = wb.Sheets[namaSheet];
+            const rawRows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+
+            if (!Array.isArray(rawRows) || !rawRows.length) {
+                throw new Error(`Sheet "${namaSheet}" kosong atau tidak memiliki baris data.`);
+            }
+
+            const numVal = (v, fallback = 0) => {
+                if (typeof v === 'number') return isFinite(v) ? v : fallback;
+                const bersih = String(v ?? '').trim().replace(/\s+/g, '').replace(',', '.');
+                if (!bersih) return fallback;
+                const n = parseFloat(bersih);
+                return (!isNaN(n) && isFinite(n)) ? n : fallback;
+            };
+
+            const mapBarang = new Map();
+            rawRows.forEach((row, idx) => {
+                // Normalisasi nama kolom ke huruf kecil supaya tahan perbedaan kapitalisasi
+                const r = {};
+                Object.keys(row || {}).forEach(k => {
+                    r[String(k).trim().toLowerCase()] = row[k];
+                });
+
+                const idBarang = String(r.id_barang ?? r.kode ?? r.barcode ?? '').trim() || ('BRG-' + (idx + 1));
+                const namaBarang = String(r.nama_barang ?? r.nama ?? '').trim();
+                if (!idBarang && !namaBarang) return;
+
+                const satJual = String(r.satuan_jual ?? r.sat_jual ?? r.satuan ?? 'PCS').trim() || 'PCS';
+                const sat2 = String(r.satuan_dus ?? r.sat_2 ?? r.satuan_beli ?? 'DUS').trim() || 'DUS';
+                const sat3 = String(r.satuan_paket ?? r.sat_3 ?? '').trim();
+
+                const isi1 = Math.max(0.001, numVal(r.isi, 1));
+                const isi2 = Math.max(0.001, numVal(r.isi_dus ?? r.isi2 ?? r.isi, 1));
+                const isi3 = Math.max(0.001, numVal(r.isi_paket ?? r.isi3, 1));
+
+                const itemNorm = {
+                    id_barang: idBarang,
+                    nama_barang: namaBarang || ('Barang ' + idBarang),
+                    kategori: String(r.kategori ?? 'LAINNYA').trim() || 'LAINNYA',
+                    satuan_beli: String(r.satuan_beli ?? sat2).trim() || sat2,
+                    satuan_jual: satJual,
+                    isi: isi1,
+                    harga_beli: Math.round(numVal(r.harga_beli ?? r.hpp, 0)),
+                    harga_eceran: Math.round(numVal(r.harga_eceran ?? r.eceran_1, 0)),
+                    harga_grosir: Math.round(numVal(r.harga_grosir ?? r.grosir_1, 0)),
+                    harga_cabang: Math.round(numVal(r.harga_cabang ?? r.cabang_1, 0)),
+                    stok: Math.round(numVal(r.stok, 0) * 10000) / 10000,
+                    stok_min: Math.max(0, numVal(r.stok_min, 5)),
+                    satuan_dus: sat2,
+                    isi_dus: isi2,
+                    harga_eceran_2: Math.round(numVal(r.harga_eceran_2 ?? r.eceran_2, 0)),
+                    harga_grosir_2: Math.round(numVal(r.harga_grosir_2 ?? r.grosir_2, 0)),
+                    harga_cabang_2: Math.round(numVal(r.harga_cabang_2 ?? r.cabang_2, 0)),
+                    satuan_paket: sat3,
+                    isi_paket: isi3,
+                    harga_eceran_3: Math.round(numVal(r.harga_eceran_3 ?? r.eceran_3, 0)),
+                    harga_grosir_3: Math.round(numVal(r.harga_grosir_3 ?? r.grosir_3, 0)),
+                    harga_cabang_3: Math.round(numVal(r.harga_cabang_3 ?? r.cabang_3, 0))
+                };
+
+                mapBarang.set(idBarang, itemNorm);
+            });
+
+            parsedSqlBarangList = Array.from(mapBarang.values());
+            parsedSqlRawTables = {};
+            parsedSqlColumns = {};
+            lastSqlFileName = file.name.replace(/\.(xlsx|xls)$/i, '');
+
+            if (!parsedSqlBarangList.length) {
+                throw new Error('Tidak ada baris data barang yang valid ditemukan.');
+            }
+
+            const msgSukses = `<i class="fa-solid fa-circle-check me-1"></i> Berhasil membaca <b>${parsedSqlBarangList.length} barang</b> dari sheet <code>${namaSheet}</code> (<code>${file.name}</code>).`;
+            if (statusEl) {
+                statusEl.className = 'small fw-bold text-success mb-2';
+                statusEl.innerHTML = msgSukses;
+            }
+            if (sqlStatusEl) {
+                sqlStatusEl.className = 'small fw-bold text-success mb-2';
+                sqlStatusEl.innerHTML = msgSukses;
+            }
+
+            if (tbodyPreview) {
+                tbodyPreview.innerHTML = parsedSqlBarangList.slice(0, 60).map(b => `
+                    <tr>
+                        <td class="font-monospace">${b.id_barang}</td>
+                        <td>${b.nama_barang}</td>
+                        <td>${b.kategori}</td>
+                        <td>${b.satuan_jual}</td>
+                        <td class="text-end">${FORMAT_IDR.format(b.harga_eceran)}</td>
+                        <td class="text-end">${FORMAT_IDR.format(b.harga_grosir)}</td>
+                        <td class="text-end">${FORMAT_IDR.format(b.harga_cabang)}</td>
+                        <td>${b.satuan_dus} (${formatQtyTampil(b.isi_dus)})</td>
+                        <td class="text-end">${FORMAT_IDR.format(b.harga_eceran_2)}</td>
+                        <td class="text-end">${FORMAT_IDR.format(b.harga_grosir_2)}</td>
+                        <td>${b.satuan_paket ? b.satuan_paket + ' (' + formatQtyTampil(b.isi_paket) + ')' : '-'}</td>
+                        <td class="text-end">${FORMAT_IDR.format(b.harga_eceran_3)}</td>
+                        <td class="text-end fw-bold">${formatQtyTampil(b.stok)}</td>
+                    </tr>
+                `).join('') + (parsedSqlBarangList.length > 60
+                    ? `<tr><td colspan="13" class="text-center text-muted py-2">... dan ${parsedSqlBarangList.length - 60} barang lainnya siap direstore ...</td></tr>`
+                    : '');
+            }
+
+            if (btnRestore) btnRestore.disabled = false;
+            if (btnXlsx) btnXlsx.disabled = false;
+        } catch (err) {
+            if (statusEl) {
+                statusEl.className = 'small fw-bold text-danger mb-2';
+                statusEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation me-1"></i> Gagal membaca file Excel: ${err.message}`;
+            }
+        }
     }
 
     async function bacaFileSqlRestore(event) {
@@ -5461,6 +5950,11 @@ LABA : ${document.getElementById('lapTotalLaba').innerText}</pre>
 
             statusEl.className = 'small fw-bold text-success mb-2';
             statusEl.innerHTML = `<i class="fa-solid fa-circle-check me-1"></i> SUKSES! ${totalDiproses} barang (3 tingkat harga) telah direstore ke Google Sheets.`;
+            setTimeout(() => {
+                wrapProg.classList.add('d-none');
+                barProg.style.width = '0%';
+                barProg.innerText = '0%';
+            }, 1500);
             loadBarang(false);
 
         } catch (err) {
@@ -5472,5 +5966,6 @@ LABA : ${document.getElementById('lapTotalLaba').innerText}</pre>
         }
     }
 </script>
+<div id="toastKeranjang" class="toast-keranjang"></div>
 </body>
 </html>
